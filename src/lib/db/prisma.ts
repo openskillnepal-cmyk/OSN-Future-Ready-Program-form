@@ -20,6 +20,7 @@ export function getPrisma(): PrismaClient {
       globalForPrisma.pgPool ??
       new Pool({
         connectionString,
+        max: process.env.AWS_LAMBDA_FUNCTION_NAME ? 1 : 5,
       });
     globalForPrisma.pgPool = pool;
 
