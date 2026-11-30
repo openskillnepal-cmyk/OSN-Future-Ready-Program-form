@@ -14,6 +14,7 @@ RUN npm run build
 
 FROM base AS runner
 WORKDIR /app
+RUN apk update && apk upgrade --no-cache openssl zlib && rm -rf /var/cache/apk/*
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.8.4 /lambda-adapter /opt/extensions/lambda-adapter
 ENV NODE_ENV=production
 ENV HOSTNAME=0.0.0.0
