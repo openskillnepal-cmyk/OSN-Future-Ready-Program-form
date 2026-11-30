@@ -1,0 +1,955 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  CheckCircle2,
+  ClipboardList,
+  Download,
+  FileText,
+  LogOut,
+  Search,
+  Settings,
+  Shield,
+  Users,
+} from "lucide-react";
+import type { AdminSessionUser } from "@/lib/auth/session";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+
+type TabKey = "overview" | "applications" | "cohorts" | "settings" | "audit";
+
+interface OverviewData {
+  totalApplications: number;
+  physicalCapacity: number;
+  selectedPhysical: number;
+  physicalSeatsRemaining: number;
+  selectedOnline: number;
+  byWard: Array<{ wardNumber: number; nameEn: string; count: number }>;
+  byStatus: Array<{ status: string; count: number }>;
+}
+
+interface ApplicationRow {
+  id: string;
+  referenceNumber: string;
+  currentStatus: string;
+  preferredPathway: string | null;
+  currentStatusOrOccupation: string;
+  aiExperienceLevel: string;
+  submittedAt: string;
+  applicant: {
+    fullName: string;
+    mobileNumber: string;
+    email: string | null;
+    guardianConsentGiven: boolean;
+  };
+  ward: { wardNumber: number; nameEn: string };
+  selectionDecision: { decision: string } | null;
+}
+
+interface ApplicationDetail extends ApplicationRow {
+  municipality: string;
+  institutionOrOrg: string | null;
+  motivationStatement: string;
+  aiExperienceDetails: string | null;
+  internalNotes: string | null;
+  applicant: ApplicationRow["applicant"] & {
+    dateOfBirth: string;
+    citizenshipNumber: string;
+    fatherName: string;
+    motherName: string;
+    grandfatherName: string;
+    guardianName: string | null;
+    guardianPhone: string | null;
+  };
+}
+
+interface CohortItem {
+  id: string;
+  nameEn: string;
+  pathway: string;
+  capacity: number | null;
+  status: "PLANNED" | "ACTIVE" | "COMPLETED";
+  announcementEn: string | null;
+  announcementNe: string | null;
+  _count: { enrollments: number };
+}
+
+interface AuditItem {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  createdAt: string;
+  admin: { fullName: string; email: string } | null;
+}
+
+export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
+  const [tab, setTab] = useState<TabKey>("overview");
+  const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [apps, setApps] = useState<ApplicationRow[]>([]);
+  const [cohorts, setCohorts] = useState<CohortItem[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditItem[]>([]);
+  const [search, setSearch] = useState("");
+  const [wardFilter, setWardFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [selectedApp, setSelectedApp] = useState<ApplicationDetail | null>(null);
+  const [notesDraft, setNotesDraft] = useState("");
+  const [statusDraft, setStatusDraft] = useState("UNDER_REVIEW");
+  const [selectionRationale, setSelectionRationale] = useState("");
+  const [scores, setScores] = useState({
+    motivation: 20,
+    readiness: 18,
+    application_potential: 18,
+    ward_representation: 15,
+  });
+  const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+
+  const [settingsForm, setSettingsForm] = useState({
+    registrationOpen: true,
+    contactEmail: "",
+    contactPhone: "",
+    datesEn: "",
+    datesNe: "",
+    venueEn: "",
+    venueNe: "",
+  });
+
+  const loadOverview = useCallback(async () => {
+    const res = await fetch("/api/admin/overview");
+    if (res.ok) setOverview(await res.json());
+  }, []);
+
+  const loadApplications = useCallback(async () => {
+    const params = new URLSearchParams();
+    if (search) params.set("q", search);
+    if (wardFilter) params.set("ward", wardFilter);
+    if (statusFilter) params.set("status", statusFilter);
+    const res = await fetch(`/api/admin/applications?${params.toString()}`);
+    if (res.ok) {
+      const data = await res.json();
+      setApps(data.items ?? []);
+    }
+  }, [search, wardFilter, statusFilter]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/overview")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setOverview(data);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (tab === "applications") {
+      const params = new URLSearchParams();
+      if (search) params.set("q", search);
+      if (wardFilter) params.set("ward", wardFilter);
+      if (statusFilter) params.set("status", statusFilter);
+      fetch(`/api/admin/applications?${params.toString()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (active && data) setApps(data.items ?? []);
+        });
+    } else if (tab === "cohorts") {
+      fetch("/api/admin/cohorts")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (active && data) setCohorts(data.cohorts ?? []);
+        });
+    } else if (tab === "settings") {
+      fetch("/api/admin/settings")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (active && data) {
+            const en = (data.contentEnJson ?? {}) as Record<string, string>;
+            const ne = (data.contentNeJson ?? {}) as Record<string, string>;
+            setSettingsForm({
+              registrationOpen: Boolean(data.registrationOpen),
+              contactEmail: data.contactEmail ?? "",
+              contactPhone: data.contactPhone ?? "",
+              datesEn: en.datesText ?? "",
+              datesNe: ne.datesText ?? "",
+              venueEn: en.venueText ?? "",
+              venueNe: ne.venueText ?? "",
+            });
+          }
+        });
+    } else if (tab === "audit") {
+      fetch("/api/admin/audit")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (active && data) setAuditLogs(data.logs ?? []);
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [tab, search, wardFilter, statusFilter]);
+
+  const openApplicationDetail = async (id: string) => {
+    setFeedbackMsg(null);
+    const res = await fetch(`/api/admin/applications/${id}`);
+    if (res.ok) {
+      const detail = (await res.json()) as ApplicationDetail;
+      setSelectedApp(detail);
+      setNotesDraft(detail.internalNotes ?? "");
+      setStatusDraft(
+        ["SUBMITTED", "UNDER_REVIEW", "SHORTLISTED", "WAITLISTED", "NOT_SELECTED", "WITHDRAWN"].includes(
+          detail.currentStatus
+        )
+          ? detail.currentStatus
+          : "UNDER_REVIEW"
+      );
+    }
+  };
+
+  const handleSaveStatus = async () => {
+    if (!selectedApp) return;
+    const res = await fetch(`/api/admin/applications/${selectedApp.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: statusDraft, internalNotes: notesDraft }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setFeedbackMsg("Status and internal notes updated.");
+      loadApplications();
+      loadOverview();
+      openApplicationDetail(selectedApp.id);
+    } else {
+      setFeedbackMsg(data.message || "Update failed.");
+    }
+  };
+
+  const handleSaveEvaluation = async () => {
+    if (!selectedApp) return;
+    const res = await fetch(
+      `/api/admin/applications/${selectedApp.id}/evaluate`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          criteriaScores: scores,
+          recommendation: "RECOMMEND",
+        }),
+      }
+    );
+    if (res.ok) {
+      setFeedbackMsg("Evaluation score saved.");
+    } else {
+      setFeedbackMsg("Failed to save evaluation.");
+    }
+  };
+
+  const handleFinalSelection = async (
+    decision:
+      | "SELECTED_PHYSICAL"
+      | "SELECTED_ONLINE"
+      | "WAITLISTED"
+      | "NOT_SELECTED"
+  ) => {
+    if (!selectedApp) return;
+    const confirmed = window.confirm(
+      `Confirm final human decision "${decision}" for ${selectedApp.referenceNumber}?`
+    );
+    if (!confirmed) return;
+
+    const res = await fetch(
+      `/api/admin/applications/${selectedApp.id}/select`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          decision,
+          rationale: selectionRationale || undefined,
+        }),
+      }
+    );
+    const data = await res.json();
+    if (res.ok) {
+      setFeedbackMsg(`Final decision recorded: ${decision}`);
+      loadApplications();
+      loadOverview();
+      openApplicationDetail(selectedApp.id);
+    } else {
+      setFeedbackMsg(data.message || "Selection failed.");
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/admin/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        registrationOpen: settingsForm.registrationOpen,
+        contactEmail: settingsForm.contactEmail,
+        contactPhone: settingsForm.contactPhone,
+        contentEnJson: {
+          datesText: settingsForm.datesEn,
+          venueText: settingsForm.venueEn,
+        },
+        contentNeJson: {
+          datesText: settingsForm.datesNe,
+          venueText: settingsForm.venueNe,
+        },
+      }),
+    });
+    if (res.ok) {
+      setFeedbackMsg("Programme settings saved.");
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.reload();
+  };
+
+  const tabs: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
+    { key: "overview", label: "Overview", icon: <ClipboardList className="h-4 w-4" /> },
+    { key: "applications", label: "Applications", icon: <FileText className="h-4 w-4" /> },
+    { key: "cohorts", label: "Cohorts", icon: <Users className="h-4 w-4" /> },
+    { key: "settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
+    { key: "audit", label: "Audit Log", icon: <Shield className="h-4 w-4" /> },
+  ];
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div>
+          <h1 className="text-xl font-extrabold text-navy-950">
+            OSN Admin Dashboard
+          </h1>
+          <p className="text-xs text-slate-600">
+            Signed in as <span className="font-semibold">{admin.fullName}</span>{" "}
+            ({admin.roleName})
+          </p>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={handleLogout}>
+          <LogOut className="h-4 w-4" />
+          <span>Sign Out</span>
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => {
+              setFeedbackMsg(null);
+              setTab(t.key);
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
+              tab === t.key
+                ? "bg-navy-900 text-white"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            {t.icon}
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {feedbackMsg && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{feedbackMsg}</span>
+        </div>
+      )}
+
+      {tab === "overview" && overview && (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="text-xs font-semibold uppercase text-slate-500">
+                Total Applications
+              </p>
+              <p className="mt-1 text-3xl font-extrabold text-navy-950">
+                {overview.totalApplications}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="text-xs font-semibold uppercase text-slate-500">
+                Physical Selected
+              </p>
+              <p className="mt-1 text-3xl font-extrabold text-emerald-700">
+                {overview.selectedPhysical} / {overview.physicalCapacity}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="text-xs font-semibold uppercase text-slate-500">
+                Physical Seats Left
+              </p>
+              <p className="mt-1 text-3xl font-extrabold text-accent-600">
+                {overview.physicalSeatsRemaining}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="text-xs font-semibold uppercase text-slate-500">
+                Online Selected
+              </p>
+              <p className="mt-1 text-3xl font-extrabold text-navy-800">
+                {overview.selectedOnline}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 className="mb-4 text-sm font-bold text-navy-950">
+                Applications by Ward (Urlabari 1–9)
+              </h2>
+              <div className="space-y-2.5">
+                {overview.byWard.map((w) => (
+                  <div key={w.wardNumber} className="flex items-center gap-3 text-xs">
+                    <span className="w-16 font-semibold text-slate-700">
+                      Ward {w.wardNumber}
+                    </span>
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-navy-800"
+                        style={{
+                          width: `${
+                            overview.totalApplications > 0
+                              ? Math.round(
+                                  (w.count / overview.totalApplications) * 100
+                                )
+                              : 0
+                          }%`,
+                        }}
+                      />
+                    </div>
+                    <span className="w-8 text-right font-bold text-navy-950">
+                      {w.count}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 className="mb-4 text-sm font-bold text-navy-950">
+                Applications by Status
+              </h2>
+              <div className="space-y-2">
+                {overview.byStatus.map((s) => (
+                  <div
+                    key={s.status}
+                    className="flex items-center justify-between rounded-lg bg-surface-50 px-3 py-2 text-xs"
+                  >
+                    <span className="font-semibold text-slate-700">
+                      {s.status}
+                    </span>
+                    <Badge tone="navy">{s.count}</Badge>
+                  </div>
+                ))}
+                {overview.byStatus.length === 0 && (
+                  <p className="text-xs text-slate-500">No applications yet.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "applications" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search name, reference, mobile..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
+              />
+            </div>
+            <select
+              value={wardFilter}
+              onChange={(e) => setWardFilter(e.target.value)}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            >
+              <option value="">All Wards</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((w) => (
+                <option key={w} value={w}>
+                  Ward {w}
+                </option>
+              ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            >
+              <option value="">All Statuses</option>
+              {[
+                "SUBMITTED",
+                "UNDER_REVIEW",
+                "SHORTLISTED",
+                "SELECTED_PHYSICAL",
+                "SELECTED_ONLINE",
+                "WAITLISTED",
+                "NOT_SELECTED",
+                "WITHDRAWN",
+              ].map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+            <a
+              href="/api/admin/export"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-slate-50"
+            >
+              <Download className="h-4 w-4" />
+              <span>Export CSV</span>
+            </a>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-surface-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Ref</th>
+                  <th className="px-4 py-3">Applicant</th>
+                  <th className="px-4 py-3">Ward</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {apps.map((a) => (
+                  <tr key={a.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold">
+                      {a.referenceNumber}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-navy-950">
+                        {a.applicant.fullName}
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {a.applicant.mobileNumber}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      Ward {a.ward.wardNumber}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone="navy">{a.currentStatus}</Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openApplicationDetail(a.id)}
+                      >
+                        Review
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+                {apps.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-4 py-8 text-center text-xs text-slate-500"
+                    >
+                      No matching applications found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {selectedApp && (
+            <div className="rounded-2xl border-2 border-navy-900/20 bg-white p-6 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <div>
+                  <p className="font-mono text-xs text-slate-500">
+                    {selectedApp.referenceNumber}
+                  </p>
+                  <h3 className="text-lg font-bold text-navy-950">
+                    {selectedApp.applicant.fullName}
+                  </h3>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedApp(null)}
+                >
+                  Close
+                </Button>
+              </div>
+
+              <div className="grid gap-4 text-xs sm:grid-cols-3">
+                <div>
+                  <span className="text-slate-500">Mobile:</span>{" "}
+                  <span className="font-semibold">
+                    {selectedApp.applicant.mobileNumber}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Email:</span>{" "}
+                  <span className="font-semibold">
+                    {selectedApp.applicant.email}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Citizenship No:</span>{" "}
+                  <span className="font-semibold">
+                    {selectedApp.applicant.citizenshipNumber}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Father&apos;s Name:</span>{" "}
+                  <span className="font-semibold">
+                    {selectedApp.applicant.fatherName}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Mother&apos;s Name:</span>{" "}
+                  <span className="font-semibold">
+                    {selectedApp.applicant.motherName}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Grandfather&apos;s Name:</span>{" "}
+                  <span className="font-semibold">
+                    {selectedApp.applicant.grandfatherName}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Ward:</span>{" "}
+                  <span className="font-semibold">
+                    Ward {selectedApp.ward.wardNumber}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Occupation:</span>{" "}
+                  <span className="font-semibold">
+                    {selectedApp.currentStatusOrOccupation}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-1 text-xs font-bold uppercase text-slate-500">
+                  Motivation Statement
+                </p>
+                <p className="rounded-xl bg-surface-50 p-3 text-sm text-slate-800">
+                  {selectedApp.motivationStatement}
+                </p>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+                  <h4 className="text-sm font-bold text-navy-950">
+                    Review Status & Notes
+                  </h4>
+                  <select
+                    value={statusDraft}
+                    onChange={(e) => setStatusDraft(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  >
+                    {[
+                      "SUBMITTED",
+                      "UNDER_REVIEW",
+                      "SHORTLISTED",
+                      "WAITLISTED",
+                      "NOT_SELECTED",
+                      "WITHDRAWN",
+                    ].map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  <textarea
+                    rows={3}
+                    placeholder="Internal notes..."
+                    value={notesDraft}
+                    onChange={(e) => setNotesDraft(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 p-2.5 text-sm"
+                  />
+                  <Button type="button" size="sm" onClick={handleSaveStatus}>
+                    Save Review
+                  </Button>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+                  <h4 className="text-sm font-bold text-navy-950">
+                    Evaluation Criteria
+                  </h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <label>
+                      Motivation (0–30)
+                      <input
+                        type="number"
+                        min={0}
+                        max={30}
+                        value={scores.motivation}
+                        onChange={(e) =>
+                          setScores({
+                            ...scores,
+                            motivation: Number(e.target.value),
+                          })
+                        }
+                        className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+                      />
+                    </label>
+                    <label>
+                      Readiness (0–25)
+                      <input
+                        type="number"
+                        min={0}
+                        max={25}
+                        value={scores.readiness}
+                        onChange={(e) =>
+                          setScores({
+                            ...scores,
+                            readiness: Number(e.target.value),
+                          })
+                        }
+                        className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+                      />
+                    </label>
+                    <label>
+                      Skill Potential (0–25)
+                      <input
+                        type="number"
+                        min={0}
+                        max={25}
+                        value={scores.application_potential}
+                        onChange={(e) =>
+                          setScores({
+                            ...scores,
+                            application_potential: Number(e.target.value),
+                          })
+                        }
+                        className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+                      />
+                    </label>
+                    <label>
+                      Ward Rep (0–20)
+                      <input
+                        type="number"
+                        min={0}
+                        max={20}
+                        value={scores.ward_representation}
+                        onChange={(e) =>
+                          setScores({
+                            ...scores,
+                            ward_representation: Number(e.target.value),
+                          })
+                        }
+                        className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+                      />
+                    </label>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleSaveEvaluation}
+                  >
+                    Save Evaluation
+                  </Button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-surface-50 p-4 space-y-3">
+                <h4 className="text-sm font-bold text-navy-950">
+                  Final Human-Approved Selection Decision
+                </h4>
+                <input
+                  type="text"
+                  placeholder="Optional decision rationale..."
+                  value={selectionRationale}
+                  onChange={(e) => setSelectionRationale(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleFinalSelection("SELECTED_PHYSICAL")}
+                  >
+                    Select Physical (Max 50)
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    onClick={() => handleFinalSelection("SELECTED_ONLINE")}
+                  >
+                    Assign Online Training
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleFinalSelection("WAITLISTED")}
+                  >
+                    Waitlist
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleFinalSelection("NOT_SELECTED")}
+                  >
+                    Not Selected
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === "cohorts" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {cohorts.map((c) => (
+            <div
+              key={c.id}
+              className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2"
+            >
+              <div className="flex items-center justify-between">
+                <Badge tone="navy">{c.pathway}</Badge>
+                <Badge tone="amber">{c.status}</Badge>
+              </div>
+              <h3 className="text-base font-bold text-navy-950">{c.nameEn}</h3>
+              <p className="text-xs text-slate-600">
+                Enrolled: <span className="font-bold">{c._count.enrollments}</span>
+                {c.capacity ? ` / ${c.capacity}` : " (Unlimited / Admin-approved)"}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "settings" && (
+        <form
+          onSubmit={handleSaveSettings}
+          className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4"
+        >
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={settingsForm.registrationOpen}
+              onChange={(e) =>
+                setSettingsForm({
+                  ...settingsForm,
+                  registrationOpen: e.target.checked,
+                })
+              }
+            />
+            <span>Public Registration Open</span>
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <input
+              type="email"
+              placeholder="Contact Email"
+              value={settingsForm.contactEmail}
+              onChange={(e) =>
+                setSettingsForm({ ...settingsForm, contactEmail: e.target.value })
+              }
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Contact Phone"
+              value={settingsForm.contactPhone}
+              onChange={(e) =>
+                setSettingsForm({ ...settingsForm, contactPhone: e.target.value })
+              }
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Dates (EN)"
+              value={settingsForm.datesEn}
+              onChange={(e) =>
+                setSettingsForm({ ...settingsForm, datesEn: e.target.value })
+              }
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Dates (NE)"
+              value={settingsForm.datesNe}
+              onChange={(e) =>
+                setSettingsForm({ ...settingsForm, datesNe: e.target.value })
+              }
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Venue (EN)"
+              value={settingsForm.venueEn}
+              onChange={(e) =>
+                setSettingsForm({ ...settingsForm, venueEn: e.target.value })
+              }
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Venue (NE)"
+              value={settingsForm.venueNe}
+              onChange={(e) =>
+                setSettingsForm({ ...settingsForm, venueNe: e.target.value })
+              }
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <Button type="submit" size="md">
+            Save Bilingual Settings
+          </Button>
+        </form>
+      )}
+
+      {tab === "audit" && (
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 bg-surface-50 uppercase text-slate-500">
+              <tr>
+                <th className="px-4 py-3">Timestamp</th>
+                <th className="px-4 py-3">Admin</th>
+                <th className="px-4 py-3">Action</th>
+                <th className="px-4 py-3">Entity</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {auditLogs.map((log) => (
+                <tr key={log.id}>
+                  <td className="px-4 py-3 text-slate-500">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </td>
+                  <td className="px-4 py-3 font-semibold">
+                    {log.admin?.fullName ?? "System"}
+                  </td>
+                  <td className="px-4 py-3 font-mono">{log.action}</td>
+                  <td className="px-4 py-3">
+                    {log.entityType} ({log.entityId})
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

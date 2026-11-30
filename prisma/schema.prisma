@@ -1,0 +1,302 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  SELECTED_PHYSICAL
+  SELECTED_ONLINE
+  WAITLISTED
+  NOT_SELECTED
+  WITHDRAWN
+}
+
+enum TrainingPathway {
+  PHYSICAL
+  ONLINE
+}
+
+enum CohortStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+}
+
+enum SelectionOutcome {
+  SELECTED_PHYSICAL
+  SELECTED_ONLINE
+  WAITLISTED
+  NOT_SELECTED
+}
+
+enum AdminRoleName {
+  SUPER_ADMIN
+  REVIEWER
+  COORDINATOR
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  DEV_LOGGED
+}
+
+model Programme {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  nameEn           String
+  nameNe           String
+  taglineEn        String
+  taglineNe        String
+  municipality     String
+  physicalCapacity Int      @default(50)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  settings     ProgrammeSettings?
+  wards        Ward[]
+  applications Application[]
+  cohorts      TrainingCohort[]
+}
+
+model ProgrammeSettings {
+  id                     String    @id @default(cuid())
+  programmeId            String    @unique
+  registrationOpen       Boolean   @default(true)
+  registrationStart      DateTime?
+  registrationEnd        DateTime?
+  contentEnJson          Json
+  contentNeJson          Json
+  evaluationCriteriaJson Json
+  contactEmail           String
+  contactPhone           String
+  updatedAt              DateTime  @updatedAt
+
+  programme Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+}
+
+model Ward {
+  id          String @id @default(cuid())
+  programmeId String
+  wardNumber  Int
+  nameEn      String
+  nameNe      String
+
+  programme    Programme     @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@unique([programmeId, wardNumber])
+  @@index([programmeId])
+}
+
+model Applicant {
+  id                   String    @id @default(cuid())
+  fullName             String
+  dateOfBirth          DateTime
+  mobileNumber         String    @unique
+  email                String
+  citizenshipNumber    String
+  fatherName           String
+  motherName           String
+  grandfatherName      String
+  guardianName         String?
+  guardianPhone        String?
+  guardianConsentGiven Boolean   @default(false)
+  guardianConsentAt    DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  applications Application[]
+
+  @@index([mobileNumber])
+}
+
+model Application {
+  id                          String            @id @default(cuid())
+  referenceNumber             String            @unique
+  programmeId                 String
+  applicantId                 String
+  wardId                      String
+  municipality                String
+  institutionOrOrg            String?
+  currentStatusOrOccupation   String
+  motivationStatement         String
+  aiExperienceLevel           String
+  aiExperienceDetails         String?
+  preferredPathway            TrainingPathway?
+  currentStatus               ApplicationStatus @default(SUBMITTED)
+  internalNotes               String?
+  submittedAt                 DateTime          @default(now())
+  updatedAt                   DateTime          @updatedAt
+
+  programme         Programme                  @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  applicant         Applicant                  @relation(fields: [applicantId], references: [id], onDelete: Restrict)
+  ward              Ward                       @relation(fields: [wardId], references: [id], onDelete: Restrict)
+  statusHistory     ApplicationStatusHistory[]
+  evaluations       Evaluation[]
+  selectionDecision SelectionDecision?
+  cohortEnrollments CohortEnrollment[]
+  notifications     Notification[]
+
+  @@unique([programmeId, applicantId])
+  @@index([programmeId, currentStatus])
+  @@index([wardId])
+  @@index([submittedAt])
+}
+
+model ApplicationStatusHistory {
+  id               String             @id @default(cuid())
+  applicationId    String
+  fromStatus       ApplicationStatus?
+  toStatus         ApplicationStatus
+  reason           String?
+  changedByAdminId String?
+  createdAt        DateTime           @default(now())
+
+  application    Application    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  changedByAdmin Administrator? @relation(fields: [changedByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, createdAt])
+}
+
+model TrainingCohort {
+  id              String          @id @default(cuid())
+  programmeId     String
+  nameEn          String
+  nameNe          String
+  pathway         TrainingPathway
+  capacity        Int?
+  status          CohortStatus    @default(PLANNED)
+  scheduleNotesEn String?
+  scheduleNotesNe String?
+  announcementEn  String?
+  announcementNe  String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  programme   Programme          @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  enrollments CohortEnrollment[]
+
+  @@index([programmeId, pathway])
+}
+
+model CohortEnrollment {
+  id                String   @id @default(cuid())
+  cohortId          String
+  applicationId     String
+  assignedByAdminId String?
+  assignedAt        DateTime @default(now())
+
+  cohort          TrainingCohort @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  application     Application    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  assignedByAdmin Administrator? @relation(fields: [assignedByAdminId], references: [id], onDelete: SetNull)
+
+  @@unique([cohortId, applicationId])
+  @@index([applicationId])
+}
+
+model Evaluation {
+  id                 String   @id @default(cuid())
+  applicationId      String
+  evaluatorAdminId   String
+  criteriaScoresJson Json
+  totalScore         Float
+  recommendation     String
+  comments           String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  application    Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  evaluatorAdmin Administrator @relation(fields: [evaluatorAdminId], references: [id], onDelete: Restrict)
+
+  @@unique([applicationId, evaluatorAdminId])
+  @@index([applicationId])
+}
+
+model SelectionDecision {
+  id               String           @id @default(cuid())
+  applicationId    String           @unique
+  decision         SelectionOutcome
+  decidedByAdminId String
+  decidedAt        DateTime         @default(now())
+  rationale        String?
+  isFinal          Boolean          @default(true)
+
+  application    Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  decidedByAdmin Administrator @relation(fields: [decidedByAdminId], references: [id], onDelete: Restrict)
+
+  @@index([decision, isFinal])
+}
+
+model AdminRole {
+  id              String        @id @default(cuid())
+  name            AdminRoleName @unique
+  permissionsJson Json
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  administrators Administrator[]
+}
+
+model Administrator {
+  id          String    @id @default(cuid())
+  cognitoSub  String    @unique
+  email       String    @unique
+  fullName    String
+  roleId      String
+  isActive    Boolean   @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  role               AdminRole                  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  statusChanges      ApplicationStatusHistory[]
+  evaluations        Evaluation[]
+  selectionDecisions SelectionDecision[]
+  cohortAssignments  CohortEnrollment[]
+  auditLogs          AuditLog[]
+
+  @@index([roleId])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  adminId      String?
+  action       String
+  entityType   String
+  entityId     String
+  metadataJson Json?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  admin Administrator? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id                String             @id @default(cuid())
+  applicationId     String?
+  recipientEmail    String
+  templateKey       String
+  subject           String
+  status            NotificationStatus @default(PENDING)
+  providerMessageId String?
+  errorMessage      String?
+  sentAt            DateTime?
+  createdAt         DateTime           @default(now())
+
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId])
+  @@index([status])
+}

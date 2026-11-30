@@ -1,0 +1,52 @@
+import { z } from "zod";
+
+export const adminStatusUpdateSchema = z.object({
+  status: z.enum([
+    "SUBMITTED",
+    "UNDER_REVIEW",
+    "SHORTLISTED",
+    "WAITLISTED",
+    "NOT_SELECTED",
+    "WITHDRAWN",
+  ]),
+  reason: z.string().trim().max(500).optional(),
+  internalNotes: z.string().trim().max(2000).optional(),
+});
+
+export const adminEvaluationSchema = z.object({
+  criteriaScores: z.record(z.string(), z.number().min(0).max(100)),
+  recommendation: z.enum([
+    "STRONGLY_RECOMMEND",
+    "RECOMMEND",
+    "CONSIDER_ONLINE",
+    "DO_NOT_RECOMMEND",
+  ]),
+  comments: z.string().trim().max(1500).optional(),
+});
+
+export const adminSelectionSchema = z.object({
+  decision: z.enum([
+    "SELECTED_PHYSICAL",
+    "SELECTED_ONLINE",
+    "WAITLISTED",
+    "NOT_SELECTED",
+  ]),
+  cohortId: z.string().trim().min(1).optional(),
+  rationale: z.string().trim().max(1000).optional(),
+});
+
+export const adminCohortUpdateSchema = z.object({
+  status: z.enum(["PLANNED", "ACTIVE", "COMPLETED"]).optional(),
+  scheduleNotesEn: z.string().trim().max(2000).optional(),
+  scheduleNotesNe: z.string().trim().max(2000).optional(),
+  announcementEn: z.string().trim().max(2000).optional(),
+  announcementNe: z.string().trim().max(2000).optional(),
+});
+
+export const adminSettingsUpdateSchema = z.object({
+  registrationOpen: z.boolean(),
+  contactEmail: z.string().trim().email(),
+  contactPhone: z.string().trim().min(3).max(80),
+  contentEnJson: z.record(z.string(), z.string()),
+  contentNeJson: z.record(z.string(), z.string()),
+});
