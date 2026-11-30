@@ -1,8 +1,8 @@
-# OSN Future Ready Programme 2026 — Application & Promotional Portal
+﻿# OSN Future Ready Programme 2026 â€” Application & Promotional Portal
 
 **Project Owner:** Open Skill Nepal Pvt. Ltd.  
-**Municipal Partner:** Urlabari Municipality, Morang, Nepal (Wards 1–9)  
-**Primary Domain:** `palpalai.com`
+**Municipal Partner:** Urlabari Municipality, Morang, Nepal (Wards 1â€“9)  
+**Primary Domain:** `openskillnepal.com`
 
 ---
 
@@ -20,7 +20,7 @@ Unified bilingual (English / Nepali) promotional and participant application pla
 - **UI & Styling:** React `19.3.1`, Tailwind CSS `4.3.5`, `lucide-react`
 - **Validation:** Zod `4.6.7`
 - **Database (Phase 2):** PostgreSQL 16 + Prisma ORM `7.10.1`
-- **Cloud (Phase 7–8):** AWS App Runner, RDS PostgreSQL, Cognito, SES, Secrets Manager
+- **Cloud (Phase 7â€“8):** AWS App Runner, RDS PostgreSQL, Cognito, SES, Secrets Manager
 
 ## Local Development Setup (Phase 1)
 

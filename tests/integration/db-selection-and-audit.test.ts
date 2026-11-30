@@ -1,4 +1,4 @@
-import { config as loadEnv } from "dotenv";
+﻿import { config as loadEnv } from "dotenv";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getPrisma } from "@/lib/db/prisma";
 import {
@@ -39,11 +39,11 @@ describe("Database Selection, Concurrency (Max 50), Online Cohort & Audit Tests"
     });
 
     const admin = await prisma.administrator.upsert({
-      where: { email: "test-selection-admin@palpalai.com" },
+      where: { email: "test-selection-admin@openskillnepal.com" },
       update: { isActive: true },
       create: {
         cognitoSub: "test-selection-admin-sub",
-        email: "test-selection-admin@palpalai.com",
+        email: "test-selection-admin@openskillnepal.com",
         fullName: "Test Selection Admin",
         roleId: role.id,
         isActive: true,

@@ -1,4 +1,4 @@
-import { config as loadEnv } from "dotenv";
+﻿import { config as loadEnv } from "dotenv";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getPrisma } from "@/lib/db/prisma";
@@ -23,9 +23,9 @@ async function waitForServer(url: string, timeoutMs = 25_000): Promise<void> {
 
 describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
   let serverProc: ChildProcess | null = null;
-  const reviewerEmail = "test-reviewer@palpalai.com";
-  const coordinatorEmail = "test-coordinator@palpalai.com";
-  const superAdminEmail = "test-super@palpalai.com";
+  const reviewerEmail = "test-reviewer@openskillnepal.com";
+  const coordinatorEmail = "test-coordinator@openskillnepal.com";
+  const superAdminEmail = "test-super@openskillnepal.com";
   const testMobile = "9876543210";
   let submittedRef = "";
 
@@ -296,7 +296,7 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
       },
       body: JSON.stringify({
         registrationOpen: true,
-        contactEmail: "info@palpalai.com",
+        contactEmail: "info@openskillnepal.com",
         contactPhone: "021-000000",
         contentEnJson: { datesText: "TBA" },
         contentNeJson: { datesText: "TBA" },

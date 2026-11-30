@@ -1,4 +1,4 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 
 const appEnvSchema = z.enum(["development", "staging", "production"]);
 
@@ -6,9 +6,9 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_ENV: appEnvSchema.default("development"),
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
-  NEXT_PUBLIC_PRIMARY_DOMAIN: z.string().min(1).default("palpalai.com"),
+  NEXT_PUBLIC_PRIMARY_DOMAIN: z.string().min(1).default("openskillnepal.com"),
   DATABASE_URL: z.string().optional().default(""),
-  AWS_REGION: z.string().min(1).default("ap-south-1"),
+  AWS_REGION: z.string().min(1).default("ap-southeast-2"),
   COGNITO_USER_POOL_ID: z.string().optional().default(""),
   COGNITO_CLIENT_ID: z.string().optional().default(""),
   COGNITO_CLIENT_SECRET: z.string().optional().default(""),
@@ -18,7 +18,7 @@ const envSchema = z.object({
     .min(16)
     .default("dev-only-placeholder-change-before-staging-or-production"),
   EMAIL_ADAPTER: z.enum(["dev", "ses"]).default("dev"),
-  SES_FROM_EMAIL: z.string().email().default("noreply@palpalai.com"),
+  SES_FROM_EMAIL: z.string().email().default("noreply@openskillnepal.com"),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

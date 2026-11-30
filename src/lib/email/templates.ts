@@ -1,4 +1,4 @@
-export type NotificationTemplateKey =
+﻿export type NotificationTemplateKey =
   | "APPLICATION_SUBMITTED"
   | "STATUS_UPDATED"
   | "SELECTED_PHYSICAL"
@@ -38,35 +38,35 @@ export function renderNotificationTemplate(
   switch (key) {
     case "APPLICATION_SUBMITTED":
       return {
-        subject: `Application Received (${vars.referenceNumber ?? "OSN 2026"}) — OSN Future Ready Programme 2026`,
-        textBody: `Dear ${vars.applicantName || "Applicant"},\n\nYour application for OSN Future Ready Programme 2026 (Urlabari Municipality) has been received.\nReference Number: ${vars.referenceNumber ?? ""}\n\nYou can check your application status anytime at https://palpalai.com/application-status using your Reference Number and Registered Mobile Number.\n\nOpen Skill Nepal Pvt. Ltd.`,
-        htmlBody: `<p>Dear ${name},</p><p>Your application for <strong>OSN Future Ready Programme 2026</strong> (Urlabari Municipality) has been received.</p><p><strong>Reference Number:</strong> <code>${ref}</code></p><p>Track your status anytime at <a href="https://palpalai.com/application-status">palpalai.com/application-status</a>.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
+        subject: `Application Received (${vars.referenceNumber ?? "OSN 2026"}) â€” OSN Future Ready Programme 2026`,
+        textBody: `Dear ${vars.applicantName || "Applicant"},\n\nYour application for OSN Future Ready Programme 2026 (Urlabari Municipality) has been received.\nReference Number: ${vars.referenceNumber ?? ""}\n\nYou can check your application status anytime at https://openskillnepal.com/application-status using your Reference Number and Registered Mobile Number.\n\nOpen Skill Nepal Pvt. Ltd.`,
+        htmlBody: `<p>Dear ${name},</p><p>Your application for <strong>OSN Future Ready Programme 2026</strong> (Urlabari Municipality) has been received.</p><p><strong>Reference Number:</strong> <code>${ref}</code></p><p>Track your status anytime at <a href="https://openskillnepal.com/application-status">openskillnepal.com/application-status</a>.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
       };
 
     case "STATUS_UPDATED":
       return {
-        subject: `Application Status Update (${vars.referenceNumber ?? ""}) — OSN Future Ready Programme 2026`,
-        textBody: `Dear ${vars.applicantName || "Applicant"},\n\nYour application (${vars.referenceNumber ?? ""}) status has been updated to: ${vars.statusLabel ?? "Updated"}.\n\nVisit https://palpalai.com/application-status for details.\n\nOpen Skill Nepal Pvt. Ltd.`,
-        htmlBody: `<p>Dear ${name},</p><p>Your application (<code>${ref}</code>) status has been updated to: <strong>${escapeHtml(vars.statusLabel || "Updated")}</strong>.</p><p>Visit <a href="https://palpalai.com/application-status">palpalai.com/application-status</a> for details.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
+        subject: `Application Status Update (${vars.referenceNumber ?? ""}) â€” OSN Future Ready Programme 2026`,
+        textBody: `Dear ${vars.applicantName || "Applicant"},\n\nYour application (${vars.referenceNumber ?? ""}) status has been updated to: ${vars.statusLabel ?? "Updated"}.\n\nVisit https://openskillnepal.com/application-status for details.\n\nOpen Skill Nepal Pvt. Ltd.`,
+        htmlBody: `<p>Dear ${name},</p><p>Your application (<code>${ref}</code>) status has been updated to: <strong>${escapeHtml(vars.statusLabel || "Updated")}</strong>.</p><p>Visit <a href="https://openskillnepal.com/application-status">openskillnepal.com/application-status</a> for details.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
       };
 
     case "SELECTED_PHYSICAL":
       return {
-        subject: `Selected for Physical Training (${vars.referenceNumber ?? ""}) — OSN Future Ready Programme 2026`,
+        subject: `Selected for Physical Training (${vars.referenceNumber ?? ""}) â€” OSN Future Ready Programme 2026`,
         textBody: `Dear ${vars.applicantName || "Applicant"},\n\nCongratulations! You have been selected for the Physical Training Cohort of OSN Future Ready Programme 2026 in Urlabari Municipality.\nReference Number: ${vars.referenceNumber ?? ""}\n\nIndividual laptops/devices are not required during the two-day physical training. Further schedule and venue instructions will be shared by Open Skill Nepal.\n\nOpen Skill Nepal Pvt. Ltd.`,
         htmlBody: `<p>Dear ${name},</p><p>Congratulations! You have been selected for the <strong>Physical Training Cohort</strong> of OSN Future Ready Programme 2026 in Urlabari Municipality.</p><p><strong>Reference Number:</strong> <code>${ref}</code></p><p>Individual laptops or devices are not required during the two-day physical sessions. Schedule and venue details will be shared via official announcements.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
       };
 
     case "SELECTED_ONLINE":
       return {
-        subject: `Assigned to Online Training Pathway (${vars.referenceNumber ?? ""}) — OSN Future Ready Programme 2026`,
+        subject: `Assigned to Online Training Pathway (${vars.referenceNumber ?? ""}) â€” OSN Future Ready Programme 2026`,
         textBody: `Dear ${vars.applicantName || "Applicant"},\n\nYou have been assigned to the OSN Online Training Pathway for OSN Future Ready Programme 2026.\nReference Number: ${vars.referenceNumber ?? ""}\n\nJoining instructions will be shared by Open Skill Nepal prior to the online cohort launch.\n\nOpen Skill Nepal Pvt. Ltd.`,
         htmlBody: `<p>Dear ${name},</p><p>You have been assigned to the <strong>OSN Online Training Pathway</strong> for OSN Future Ready Programme 2026.</p><p><strong>Reference Number:</strong> <code>${ref}</code></p><p>Joining instructions will be shared by Open Skill Nepal prior to the online cohort launch.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
       };
 
     case "PROGRAMME_ANNOUNCEMENT":
       return {
-        subject: `${vars.title || "Programme Announcement"} — OSN Future Ready Programme 2026`,
+        subject: `${vars.title || "Programme Announcement"} â€” OSN Future Ready Programme 2026`,
         textBody: `Dear ${vars.applicantName || "Participant"},\n\n${vars.message || ""}\n\nOpen Skill Nepal Pvt. Ltd.`,
         htmlBody: `<p>Dear ${name},</p><p>${escapeHtml(vars.message || "").replace(/\n/g, "<br/>")}</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
       };

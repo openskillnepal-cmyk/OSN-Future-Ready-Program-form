@@ -1,4 +1,4 @@
-import { getPrisma } from "@/lib/db/prisma";
+﻿import { getPrisma } from "@/lib/db/prisma";
 
 export interface PublicProgrammeData {
   nameEn: string;
@@ -24,29 +24,29 @@ export interface PublicProgrammeData {
 const DEFAULT_WARDS = Array.from({ length: 9 }, (_, i) => ({
   wardNumber: i + 1,
   nameEn: `Ward ${i + 1}`,
-  nameNe: `वडा नं. ${i + 1}`,
+  nameNe: `à¤µà¤¡à¤¾ à¤¨à¤‚. ${i + 1}`,
 }));
 
 const FALLBACK_DATA: PublicProgrammeData = {
   nameEn: "OSN Future Ready Programme 2026",
-  nameNe: "ओएसएन फ्युचर रेडी कार्यक्रम २०२६",
+  nameNe: "à¤“à¤à¤¸à¤à¤¨ à¤«à¥à¤¯à¥à¤šà¤° à¤°à¥‡à¤¡à¥€ à¤•à¤¾à¤°à¥à¤¯à¤•à¥à¤°à¤® à¥¨à¥¦à¥¨à¥¬",
   taglineEn: "Preparing Students to Build the Future with AI.",
-  taglineNe: "एआईमार्फत भविष्य निर्माण गर्न विद्यार्थीहरूलाई तयार पार्दै।",
+  taglineNe: "à¤à¤†à¤ˆà¤®à¤¾à¤°à¥à¤«à¤¤ à¤­à¤µà¤¿à¤·à¥à¤¯ à¤¨à¤¿à¤°à¥à¤®à¤¾à¤£ à¤—à¤°à¥à¤¨ à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤°à¥à¤¥à¥€à¤¹à¤°à¥‚à¤²à¤¾à¤ˆ à¤¤à¤¯à¤¾à¤° à¤ªà¤¾à¤°à¥à¤¦à¥ˆà¥¤",
   municipality: "Urlabari Municipality",
   physicalCapacity: 50,
   registrationOpen: true,
-  contactEmail: "info@palpalai.com",
+  contactEmail: "info@openskillnepal.com",
   contactPhone: "To be announced via official portal",
   datesEn: "To be announced",
-  datesNe: "चाँडै घोषणा गरिनेछ",
+  datesNe: "à¤šà¤¾à¤à¤¡à¥ˆ à¤˜à¥‹à¤·à¤£à¤¾ à¤—à¤°à¤¿à¤¨à¥‡à¤›",
   venueEn: "Urlabari Municipality (Venue to be announced)",
-  venueNe: "उर्लाबारी नगरपालिका (स्थान चाँडै घोषणा गरिनेछ)",
-  feeEn: "Public Programme — Details announced upon selection",
-  feeNe: "सार्वजनिक कार्यक्रम — छनोट पश्चात् विवरण जानकारी गराइनेछ",
+  venueNe: "à¤‰à¤°à¥à¤²à¤¾à¤¬à¤¾à¤°à¥€ à¤¨à¤—à¤°à¤ªà¤¾à¤²à¤¿à¤•à¤¾ (à¤¸à¥à¤¥à¤¾à¤¨ à¤šà¤¾à¤à¤¡à¥ˆ à¤˜à¥‹à¤·à¤£à¤¾ à¤—à¤°à¤¿à¤¨à¥‡à¤›)",
+  feeEn: "Public Programme â€” Details announced upon selection",
+  feeNe: "à¤¸à¤¾à¤°à¥à¤µà¤œà¤¨à¤¿à¤• à¤•à¤¾à¤°à¥à¤¯à¤•à¥à¤°à¤® â€” à¤›à¤¨à¥‹à¤Ÿ à¤ªà¤¶à¥à¤šà¤¾à¤¤à¥ à¤µà¤¿à¤µà¤°à¤£ à¤œà¤¾à¤¨à¤•à¤¾à¤°à¥€ à¤—à¤°à¤¾à¤‡à¤¨à¥‡à¤›",
   eligibilityEn:
-    "Open to interested individuals residing in Wards 1–9 of Urlabari Municipality.",
+    "Open to interested individuals residing in Wards 1â€“9 of Urlabari Municipality.",
   eligibilityNe:
-    "उर्लाबारी नगरपालिकाको वडा नं. १–९ का इच्छुक व्यक्तिहरूका लागि खुला।",
+    "à¤‰à¤°à¥à¤²à¤¾à¤¬à¤¾à¤°à¥€ à¤¨à¤—à¤°à¤ªà¤¾à¤²à¤¿à¤•à¤¾à¤•à¥‹ à¤µà¤¡à¤¾ à¤¨à¤‚. à¥§â€“à¥¯ à¤•à¤¾ à¤‡à¤šà¥à¤›à¥à¤• à¤µà¥à¤¯à¤•à¥à¤¤à¤¿à¤¹à¤°à¥‚à¤•à¤¾ à¤²à¤¾à¤—à¤¿ à¤–à¥à¤²à¤¾à¥¤",
   wards: DEFAULT_WARDS,
 };
 

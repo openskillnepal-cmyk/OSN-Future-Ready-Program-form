@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getAppConfig } from "@/lib/config/env";
 import { isCognitoConfigured } from "@/lib/auth/cognito";
 import { getPrisma } from "@/lib/db/prisma";
@@ -25,14 +25,14 @@ export async function POST(req: NextRequest) {
     // Allow empty body to use default dev admin
   }
 
-  const email = (body.email || "admin@palpalai.com").toLowerCase().trim();
+  const email = (body.email || "admin@openskillnepal.com").toLowerCase().trim();
   const prisma = getPrisma();
 
   let admin = await prisma.administrator.findUnique({
     where: { email },
   });
 
-  if (!admin && email === "admin@palpalai.com") {
+  if (!admin && email === "admin@openskillnepal.com") {
     const superAdminRole = await prisma.adminRole.findUnique({
       where: { name: "SUPER_ADMIN" },
     });
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       admin = await prisma.administrator.create({
         data: {
           cognitoSub: "dev-local-super-admin",
-          email: "admin@palpalai.com",
+          email: "admin@openskillnepal.com",
           fullName: "OSN Development Admin",
           roleId: superAdminRole.id,
           isActive: true,

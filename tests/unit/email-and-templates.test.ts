@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendMock = vi.fn();
 
@@ -75,7 +75,7 @@ describe("Communication Templates & Adapter Tests", () => {
   });
 
   it("SES adapter handles success, delivery failure, and missing config", async () => {
-    expect(() => new AwsSesEmailAdapter("", "noreply@palpalai.com")).toThrow(
+    expect(() => new AwsSesEmailAdapter("", "noreply@openskillnepal.com")).toThrow(
       /AWS_REGION/
     );
     expect(() => new AwsSesEmailAdapter("ap-south-1", "")).toThrow(
@@ -84,7 +84,7 @@ describe("Communication Templates & Adapter Tests", () => {
 
     const sesAdapter = new AwsSesEmailAdapter(
       "ap-south-1",
-      "noreply@palpalai.com"
+      "noreply@openskillnepal.com"
     );
 
     sendMock.mockResolvedValueOnce({ MessageId: "ses-msg-123" });

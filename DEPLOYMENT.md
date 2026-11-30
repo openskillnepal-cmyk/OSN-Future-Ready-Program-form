@@ -1,8 +1,8 @@
-# AWS Deployment Architecture & Runbook
+﻿# AWS Deployment Architecture & Runbook
 
 **Application:** OSN Future Ready Programme 2026  
-**Primary Domain:** `palpalai.com`  
-**Recommended AWS Region:** `ap-south-1` (Mumbai)
+**Primary Domain:** `openskillnepal.com`  
+**Recommended AWS Region:** `ap-southeast-2` (Mumbai)
 
 ---
 
@@ -10,11 +10,11 @@
 
 ```text
 GitHub (main)
-  └──► AWS App Runner (Next.js Standalone on Port 3000, Health: /api/health)
-         ├──► VPC Connector (Private Subnets) ──► Private AWS RDS PostgreSQL 16 (Port 5432, SSL)
-         ├──► AWS Cognito (Admin OAuth2 PKCE + JWKS)
-         ├──► AWS SES (Transactional Email: noreply@palpalai.com)
-         └──► AWS Secrets Manager (osn/staging/* and osn/prod/*)
+  â””â”€â”€â–º AWS App Runner (Next.js Standalone on Port 3000, Health: /api/health)
+         â”œâ”€â”€â–º VPC Connector (Private Subnets) â”€â”€â–º Private AWS RDS PostgreSQL 16 (Port 5432, SSL)
+         â”œâ”€â”€â–º AWS Cognito (Admin OAuth2 PKCE + JWKS)
+         â”œâ”€â”€â–º AWS SES (Transactional Email: noreply@openskillnepal.com)
+         â””â”€â”€â–º AWS Secrets Manager (osn/staging/* and osn/prod/*)
 ```
 
 ---
@@ -35,21 +35,21 @@ GitHub (main)
 
 Store sensitive variables in **AWS Secrets Manager** (`osn/staging/app` and `osn/prod/app`) and map them to App Runner environment variables:
 
-| Variable | Staging | Production (`palpalai.com`) |
+| Variable | Staging | Production (`openskillnepal.com`) |
 |---|---|---|
 | `NODE_ENV` | `production` | `production` |
 | `APP_ENV` | `staging` | `production` |
-| `NEXT_PUBLIC_APP_URL` | `https://staging.palpalai.com` | `https://palpalai.com` |
-| `NEXT_PUBLIC_PRIMARY_DOMAIN` | `palpalai.com` | `palpalai.com` |
+| `NEXT_PUBLIC_APP_URL` | `https://staging.openskillnepal.com` | `https://openskillnepal.com` |
+| `NEXT_PUBLIC_PRIMARY_DOMAIN` | `openskillnepal.com` | `openskillnepal.com` |
 | `DATABASE_URL` | RDS Staging URI (`?sslmode=require`) | RDS Production URI (`?sslmode=require`) |
-| `AWS_REGION` | `ap-south-1` | `ap-south-1` |
+| `AWS_REGION` | `ap-southeast-2` | `ap-southeast-2` |
 | `COGNITO_USER_POOL_ID` | Staging Pool ID | Production Pool ID |
 | `COGNITO_CLIENT_ID` | Staging Client ID | Production Client ID |
 | `COGNITO_CLIENT_SECRET` | Staging Client Secret | Production Client Secret |
-| `COGNITO_DOMAIN` | `https://<staging-domain>.auth.ap-south-1.amazoncognito.com` | `https://<prod-domain>.auth.ap-south-1.amazoncognito.com` |
+| `COGNITO_DOMAIN` | `https://<staging-domain>.auth.ap-southeast-2.amazoncognito.com` | `https://<prod-domain>.auth.ap-southeast-2.amazoncognito.com` |
 | `AUTH_SESSION_SECRET` | 64-char random secret | 64-char random secret |
 | `EMAIL_ADAPTER` | `ses` | `ses` |
-| `SES_FROM_EMAIL` | `noreply@palpalai.com` | `noreply@palpalai.com` |
+| `SES_FROM_EMAIL` | `noreply@openskillnepal.com` | `noreply@openskillnepal.com` |
 
 ---
 
@@ -57,14 +57,14 @@ Store sensitive variables in **AWS Secrets Manager** (`osn/staging/app` and `osn
 
 1. Create a Cognito User Pool with **Self-registration disabled** (administrators are invited/created by AWS/OSN operators only).
 2. Configure App Client with Authorization Code Grant + `openid`, `email`, `profile` scopes.
-3. Set Callback URL: `https://palpalai.com/api/auth/callback` and Sign-out URL: `https://palpalai.com/admin`.
+3. Set Callback URL: `https://openskillnepal.com/api/auth/callback` and Sign-out URL: `https://openskillnepal.com/admin`.
 4. Pre-provision matching `Administrator` rows in PostgreSQL (`email` + `AdminRole`: `SUPER_ADMIN`, `COORDINATOR`, or `REVIEWER`).
 
 ---
 
 ## 5. AWS SES Setup
 
-1. Verify domain `palpalai.com` in AWS SES (`ap-south-1`) using DKIM/SPF/DMARC DNS records.
+1. Verify domain `openskillnepal.com` in AWS SES (`ap-southeast-2`) using DKIM/SPF/DMARC DNS records.
 2. Request **SES Production Access** to move out of the SES Sandbox before public launch.
 
 ---
@@ -80,10 +80,10 @@ npx tsx prisma/seed.ts
 
 ---
 
-## 7. Custom Domain (`palpalai.com`) & Health Check
+## 7. Custom Domain (`openskillnepal.com`) & Health Check
 
 1. In App Runner, set Health Check protocol to **HTTP**, path `/api/health`, interval `10s`.
-2. Link custom domain `palpalai.com` (and `www.palpalai.com`), add the ACM DNS validation CNAMEs, and point apex/CNAME records as instructed by App Runner.
+2. Link custom domain `openskillnepal.com` (and `www.openskillnepal.com`), add the ACM DNS validation CNAMEs, and point apex/CNAME records as instructed by App Runner.
 
 ---
 
