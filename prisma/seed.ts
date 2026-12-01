@@ -209,6 +209,13 @@ async function main() {
       canReceive: true,
       allowedRoleNames: ["SUPER_ADMIN"],
     },
+    {
+      address: "dmarc@openskillnepal.com",
+      displayName: "Open Skill Nepal DMARC Reports",
+      canSend: false,
+      canReceive: true,
+      allowedRoleNames: ["SUPER_ADMIN"],
+    },
   ];
 
   for (const acct of emailAccounts) {

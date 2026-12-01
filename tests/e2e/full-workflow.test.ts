@@ -429,4 +429,197 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
     });
     expect(logoutRes.status).toBe(200);
   });
+
+  it("enforces Admin Email Inbox RBAC, threading, attachment quarantine & audit", async () => {
+    const prisma = getPrisma();
+
+    // Ensure inbox permissions and EmailAccounts exist in test DB
+    await prisma.adminRole.update({
+      where: { name: "SUPER_ADMIN" },
+      data: {
+        permissionsJson: [
+          "applications:read",
+          "applications:write",
+          "applications:export",
+          "evaluations:write",
+          "selection:approve",
+          "cohorts:manage",
+          "settings:manage",
+          "audit:read",
+          "admins:manage",
+          "inbox:read",
+          "inbox:send",
+        ],
+      },
+    });
+    await prisma.adminRole.update({
+      where: { name: "COORDINATOR" },
+      data: {
+        permissionsJson: [
+          "applications:read",
+          "applications:write",
+          "applications:export",
+          "evaluations:write",
+          "selection:approve",
+          "cohorts:manage",
+          "inbox:read",
+          "inbox:send",
+        ],
+      },
+    });
+    await prisma.emailAccount.upsert({
+      where: { address: "info@openskillnepal.com" },
+      update: { allowedRoleNames: ["SUPER_ADMIN", "COORDINATOR"], isActive: true },
+      create: {
+        address: "info@openskillnepal.com",
+        displayName: "Open Skill Nepal Info",
+        canSend: true,
+        canReceive: true,
+        allowedRoleNames: ["SUPER_ADMIN", "COORDINATOR"],
+      },
+    });
+    await prisma.emailAccount.upsert({
+      where: { address: "admin@openskillnepal.com" },
+      update: { allowedRoleNames: ["SUPER_ADMIN"], isActive: true },
+      create: {
+        address: "admin@openskillnepal.com",
+        displayName: "Open Skill Nepal Admin",
+        canSend: true,
+        canReceive: true,
+        allowedRoleNames: ["SUPER_ADMIN"],
+      },
+    });
+
+    const thread = await prisma.emailThread.create({
+      data: {
+        subject: "E2E Inbox Thread",
+        normalizedSubject: "e2e inbox thread",
+        mailboxAddress: "info@openskillnepal.com",
+        participantEmail: "enquirer@example.com",
+        participantName: "Enquirer",
+        isRead: false,
+      },
+    });
+    const msg = await prisma.emailMessage.create({
+      data: {
+        threadId: thread.id,
+        direction: "INBOUND",
+        status: "RECEIVED",
+        fromEmail: "enquirer@example.com",
+        subject: "E2E Inbox Thread",
+        textBody: "Question about dates",
+        sanitizedHtml: "<p>Question about dates</p>",
+        messageIdHeader: `<${thread.id}@example.com>`,
+        recipients: { create: [{ type: "TO", address: "info@openskillnepal.com" }] },
+        attachments: {
+          create: [
+            {
+              filename: "malware.exe",
+              contentType: "application/octet-stream",
+              sizeBytes: 128,
+              s3Bucket: "osn-ses-inbound-948588893494-ap-southeast-2",
+              s3Key: `attachments/${thread.id}/malware.exe`,
+              isAllowed: false,
+              quarantineReason: "Blocked extension: .exe",
+            },
+          ],
+        },
+      },
+      include: { attachments: true },
+    });
+    const blockedAttId = msg.attachments[0]!.id;
+
+    try {
+      // Unauthenticated rejected
+      const unauth = await fetch(`${BASE_URL}/api/admin/inbox`);
+      expect(unauth.status).toBe(401);
+
+      // REVIEWER forbidden (403)
+      const revLogin = await fetch(`${BASE_URL}/api/auth/dev-login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: reviewerEmail }),
+      });
+      const revCookie = revLogin.headers.get("set-cookie")!.split(";")[0]!;
+      const revInbox = await fetch(`${BASE_URL}/api/admin/inbox`, {
+        headers: { Cookie: revCookie },
+      });
+      expect(revInbox.status).toBe(403);
+
+      // COORDINATOR can list, read, and reply from info@ but NOT admin@
+      const coordLogin = await fetch(`${BASE_URL}/api/auth/dev-login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: coordinatorEmail }),
+      });
+      const coordCookie = coordLogin.headers.get("set-cookie")!.split(";")[0]!;
+
+      const listRes = await fetch(`${BASE_URL}/api/admin/inbox?search=Enquirer`, {
+        headers: { Cookie: coordCookie },
+      });
+      expect(listRes.status).toBe(200);
+      const listData = (await listRes.json()) as {
+        threads: Array<{ id: string }>;
+        accounts: Array<{ address: string }>;
+      };
+      expect(listData.threads.some((t) => t.id === thread.id)).toBe(true);
+      expect(listData.accounts.some((a) => a.address === "info@openskillnepal.com")).toBe(true);
+      expect(listData.accounts.some((a) => a.address === "admin@openskillnepal.com")).toBe(false);
+
+      const readRes = await fetch(`${BASE_URL}/api/admin/inbox/${thread.id}`, {
+        headers: { Cookie: coordCookie },
+      });
+      expect(readRes.status).toBe(200);
+
+      // Quarantined attachment blocked (403)
+      const attRes = await fetch(
+        `${BASE_URL}/api/admin/inbox/attachments/${blockedAttId}`,
+        { headers: { Cookie: coordCookie } }
+      );
+      expect(attRes.status).toBe(403);
+
+      // Forbidden sender identity (admin@) rejected for COORDINATOR (403)
+      const badReply = await fetch(`${BASE_URL}/api/admin/inbox/${thread.id}/reply`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: BASE_URL,
+          Cookie: coordCookie,
+        },
+        body: JSON.stringify({
+          fromAddress: "admin@openskillnepal.com",
+          textBody: "Unauthorized sender test",
+        }),
+      });
+      expect(badReply.status).toBe(403);
+
+      // Authorized sender identity (info@) succeeds (201) with threading headers
+      const okReply = await fetch(`${BASE_URL}/api/admin/inbox/${thread.id}/reply`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: BASE_URL,
+          Cookie: coordCookie,
+        },
+        body: JSON.stringify({
+          fromAddress: "info@openskillnepal.com",
+          textBody: "Training dates will be announced soon.",
+        }),
+      });
+      expect(okReply.status).toBe(201);
+      const replyData = (await okReply.json()) as {
+        message: { inReplyTo: string | null; direction: string };
+      };
+      expect(replyData.message.direction).toBe("OUTBOUND");
+      expect(replyData.message.inReplyTo).toBe(`<${thread.id}@example.com>`);
+
+      const auditCount = await prisma.emailAuditLog.count({
+        where: { threadId: thread.id, action: "INBOX_REPLY_SENT" },
+      });
+      expect(auditCount).toBe(1);
+    } finally {
+      await prisma.emailAuditLog.deleteMany({ where: { threadId: thread.id } });
+      await prisma.emailThread.delete({ where: { id: thread.id } }).catch(() => {});
+    }
+  });
 });
