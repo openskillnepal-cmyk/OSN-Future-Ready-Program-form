@@ -147,4 +147,30 @@ describe("Communication Templates & Adapter Tests", () => {
       "programme question"
     );
   });
+
+  it("retries transient SES throttling without failing permanently", async () => {
+    const sesAdapter = new AwsSesEmailAdapter(
+      "ap-southeast-2",
+      "noreply@openskillnepal.com",
+      "osn-prod-email"
+    );
+
+    const throttleErr = Object.assign(new Error("Rate exceeded"), {
+      name: "ThrottlingException",
+    });
+    sendMock
+      .mockRejectedValueOnce(throttleErr)
+      .mockResolvedValueOnce({ MessageId: "ses-retry-ok-456" });
+
+    const res = await sesAdapter.send({
+      to: "applicant@example.com",
+      subject: "Retry Test",
+      textBody: "Body",
+      htmlBody: "<p>Body</p>",
+    });
+
+    expect(sendMock).toHaveBeenCalledTimes(2);
+    expect(res.status).toBe("SENT");
+    expect(res.providerMessageId).toBe("ses-retry-ok-456");
+  });
 });
