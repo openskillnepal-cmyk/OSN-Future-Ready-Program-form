@@ -4,6 +4,7 @@ import {
   SecretsManagerClient,
   GetSecretValueCommand,
 } from "@aws-sdk/client-secrets-manager";
+import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { simpleParser } from "mailparser";
 import sanitizeHtml from "sanitize-html";
 import { Pool } from "pg";
@@ -12,9 +13,16 @@ const REGION = process.env.AWS_REGION || "ap-southeast-2";
 const SECRET_ID = process.env.APP_SECRET_ID || "osn/prod/app";
 const INBOUND_BUCKET =
   process.env.SES_INBOUND_BUCKET || "osn-ses-inbound-948588893494-ap-southeast-2";
+const FORWARD_TO_EMAIL = process.env.FORWARD_TO_EMAIL || "";
+const FORWARDABLE_MAILBOXES = new Set([
+  "info@openskillnepal.com",
+  "support@openskillnepal.com",
+  "admin@openskillnepal.com",
+]);
 
 const s3 = new S3Client({ region: REGION });
 const sm = new SecretsManagerClient({ region: REGION });
+const sesv2 = new SESv2Client({ region: REGION });
 
 let poolPromise = null;
 
@@ -195,6 +203,45 @@ async function handleOutboundEvent(pool, payload, snsMessageId) {
     throw err;
   } finally {
     client.release();
+  }
+
+  if (
+    !isMalicious &&
+    FORWARD_TO_EMAIL &&
+    FORWARDABLE_MAILBOXES.has(mailboxAddress)
+  ) {
+    try {
+      const fwdPrefix = `[Fwd from ${mailboxAddress}] ${subject}`;
+      const senderLine = fromName ? `${fromName} <${fromAddr}>` : fromAddr;
+      await sesv2.send(
+        new SendEmailCommand({
+          FromEmailAddress: mailboxAddress,
+          Destination: { ToAddresses: [FORWARD_TO_EMAIL] },
+          ReplyToAddresses: [fromAddr],
+          Content: {
+            Simple: {
+              Subject: { Data: fwdPrefix.slice(0, 250), Charset: "UTF-8" },
+              Body: {
+                Text: {
+                  Data: `Original From: ${senderLine}\nOriginal To: ${mailboxAddress}\n\n${textBody || "(No plain-text content)"}`,
+                  Charset: "UTF-8",
+                },
+                ...(sanitizedHtml
+                  ? {
+                      Html: {
+                        Data: `<p><strong>Original From:</strong> ${senderLine}<br/><strong>Original To:</strong> ${mailboxAddress}</p><hr/>${sanitizedHtml}`,
+                        Charset: "UTF-8",
+                      },
+                    }
+                  : {}),
+              },
+            },
+          },
+        })
+      );
+    } catch (fwdErr) {
+      console.error("Forward to Gmail failed (non-fatal):", fwdErr?.message || fwdErr);
+    }
   }
 }
 
@@ -387,6 +434,45 @@ async function handleInboundEmail(pool, payload, snsMessageId) {
     throw err;
   } finally {
     client.release();
+  }
+
+  if (
+    !isMalicious &&
+    FORWARD_TO_EMAIL &&
+    FORWARDABLE_MAILBOXES.has(mailboxAddress)
+  ) {
+    try {
+      const fwdPrefix = `[Fwd from ${mailboxAddress}] ${subject}`;
+      const senderLine = fromName ? `${fromName} <${fromAddr}>` : fromAddr;
+      await sesv2.send(
+        new SendEmailCommand({
+          FromEmailAddress: mailboxAddress,
+          Destination: { ToAddresses: [FORWARD_TO_EMAIL] },
+          ReplyToAddresses: [fromAddr],
+          Content: {
+            Simple: {
+              Subject: { Data: fwdPrefix.slice(0, 250), Charset: "UTF-8" },
+              Body: {
+                Text: {
+                  Data: `Original From: ${senderLine}\nOriginal To: ${mailboxAddress}\n\n${textBody || "(No plain-text content)"}`,
+                  Charset: "UTF-8",
+                },
+                ...(sanitizedHtml
+                  ? {
+                      Html: {
+                        Data: `<p><strong>Original From:</strong> ${senderLine}<br/><strong>Original To:</strong> ${mailboxAddress}</p><hr/>${sanitizedHtml}`,
+                        Charset: "UTF-8",
+                      },
+                    }
+                  : {}),
+              },
+            },
+          },
+        })
+      );
+    } catch (fwdErr) {
+      console.error("Forward to Gmail failed (non-fatal):", fwdErr?.message || fwdErr);
+    }
   }
 }
 
