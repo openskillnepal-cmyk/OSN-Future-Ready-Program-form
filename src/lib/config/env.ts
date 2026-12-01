@@ -19,6 +19,8 @@ const envSchema = z.object({
     .default("dev-only-placeholder-change-before-staging-or-production"),
   EMAIL_ADAPTER: z.enum(["dev", "ses"]).default("dev"),
   SES_FROM_EMAIL: z.string().email().default("noreply@openskillnepal.com"),
+  SES_CONFIGURATION_SET: z.string().optional().default("osn-prod-email"),
+  SES_INBOUND_BUCKET: z.string().optional().default(""),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

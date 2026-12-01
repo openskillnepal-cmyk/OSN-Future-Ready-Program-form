@@ -1,0 +1,13 @@
+{
+  "name": "osn-email-processor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1000.0",
+    "@aws-sdk/client-secrets-manager": "^3.1000.0",
+    "mailparser": "^3.7.4",
+    "pg": "^8.23.1",
+    "sanitize-html": "^2.17.0"
+  }
+}

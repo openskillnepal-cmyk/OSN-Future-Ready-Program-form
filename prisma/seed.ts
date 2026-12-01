@@ -146,6 +146,8 @@ async function main() {
         "settings:manage",
         "audit:read",
         "admins:manage",
+        "inbox:read",
+        "inbox:send",
       ],
     },
     {
@@ -157,6 +159,8 @@ async function main() {
         "evaluations:write",
         "selection:approve",
         "cohorts:manage",
+        "inbox:read",
+        "inbox:send",
       ],
     },
     {
@@ -172,6 +176,58 @@ async function main() {
       create: {
         name: role.name,
         permissionsJson: role.permissions,
+      },
+    });
+  }
+
+  const emailAccounts = [
+    {
+      address: "info@openskillnepal.com",
+      displayName: "Open Skill Nepal Info",
+      canSend: true,
+      canReceive: true,
+      allowedRoleNames: ["SUPER_ADMIN", "COORDINATOR"],
+    },
+    {
+      address: "support@openskillnepal.com",
+      displayName: "Open Skill Nepal Support",
+      canSend: true,
+      canReceive: true,
+      allowedRoleNames: ["SUPER_ADMIN", "COORDINATOR"],
+    },
+    {
+      address: "admin@openskillnepal.com",
+      displayName: "Open Skill Nepal Admin",
+      canSend: true,
+      canReceive: true,
+      allowedRoleNames: ["SUPER_ADMIN"],
+    },
+    {
+      address: "noreply@openskillnepal.com",
+      displayName: "Open Skill Nepal Notifications",
+      canSend: true,
+      canReceive: true,
+      allowedRoleNames: ["SUPER_ADMIN"],
+    },
+  ];
+
+  for (const acct of emailAccounts) {
+    await prisma.emailAccount.upsert({
+      where: { address: acct.address },
+      update: {
+        displayName: acct.displayName,
+        canSend: acct.canSend,
+        canReceive: acct.canReceive,
+        allowedRoleNames: acct.allowedRoleNames,
+        isActive: true,
+      },
+      create: {
+        address: acct.address,
+        displayName: acct.displayName,
+        canSend: acct.canSend,
+        canReceive: acct.canReceive,
+        allowedRoleNames: acct.allowedRoleNames,
+        isActive: true,
       },
     });
   }

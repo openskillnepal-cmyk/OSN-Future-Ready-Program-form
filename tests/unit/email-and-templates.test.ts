@@ -13,11 +13,22 @@ vi.mock("@aws-sdk/client-ses", () => {
         this.input = input;
       }
     },
+    SendRawEmailCommand: class {
+      input: unknown;
+      constructor(input: unknown) {
+        this.input = input;
+      }
+    },
   };
 });
 
 import { renderNotificationTemplate } from "@/lib/email/templates";
 import { AwsSesEmailAdapter, getEmailAdapter } from "@/lib/email/adapter";
+import {
+  normalizeEmailSubject,
+  sanitizeEmailHtml,
+  validateAttachmentSafety,
+} from "@/lib/email/sanitizer";
 
 describe("Communication Templates & Adapter Tests", () => {
   beforeEach(() => {
@@ -106,5 +117,34 @@ describe("Communication Templates & Adapter Tests", () => {
     });
     expect(failRes.status).toBe("FAILED");
     expect(failRes.errorMessage).toContain("SES sandbox rejected");
+  });
+
+  it("sanitizes malicious HTML and blocks unsafe attachments", () => {
+    const clean = sanitizeEmailHtml(
+      '<p>Hello</p><script>alert(1)</script><a href="javascript:evil()">bad</a><a href="https://openskillnepal.com">ok</a>'
+    );
+    expect(clean).not.toContain("<script>");
+    expect(clean).not.toContain("javascript:");
+    expect(clean).toContain('href="https://openskillnepal.com"');
+
+    expect(
+      validateAttachmentSafety({
+        filename: "application.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 1024,
+      }).isAllowed
+    ).toBe(true);
+
+    expect(
+      validateAttachmentSafety({
+        filename: "payload.exe",
+        contentType: "application/octet-stream",
+        sizeBytes: 1024,
+      }).isAllowed
+    ).toBe(false);
+
+    expect(normalizeEmailSubject("Re: Fwd: Programme Question")).toBe(
+      "programme question"
+    );
   });
 });

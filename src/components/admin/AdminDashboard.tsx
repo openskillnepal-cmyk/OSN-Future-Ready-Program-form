@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   CheckCircle2,
   ClipboardList,
   Download,
   FileText,
   LogOut,
+  Mail,
   Search,
   Settings,
   Shield,
@@ -330,10 +332,19 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
             ({admin.roleName})
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={handleLogout}>
-          <LogOut className="h-4 w-4" />
-          <span>Sign Out</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/admin/inbox"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <Mail className="h-4 w-4" />
+            <span>Email Inbox</span>
+          </Link>
+          <Button type="button" variant="outline" size="sm" onClick={handleLogout}>
+            <LogOut className="h-4 w-4" />
+            <span>Sign Out</span>
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">

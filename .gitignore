@@ -35,3 +35,8 @@ next-env.d.ts
 /playwright-report
 /test-results
 .neon
+
+# Lambda build artifacts
+lambda/email-processor/node_modules/
+lambda/email-processor/dist/
+lambda/email-processor/*.zip

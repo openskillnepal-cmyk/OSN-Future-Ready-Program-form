@@ -210,17 +210,37 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const notificationTasks: Array<Promise<unknown>> = [];
     if (data.email) {
-      await sendNotification({
+      notificationTasks.push(
+        sendNotification({
+          applicationId: result.application.id,
+          recipientEmail: data.email,
+          templateKey: "APPLICATION_SUBMITTED",
+          idempotencyKey: `app-submitted:${result.application.id}`,
+          vars: {
+            applicantName: data.fullName,
+            referenceNumber: result.application.referenceNumber,
+          },
+        })
+      );
+    }
+
+    notificationTasks.push(
+      sendNotification({
         applicationId: result.application.id,
-        recipientEmail: data.email,
-        templateKey: "APPLICATION_SUBMITTED",
+        recipientEmail: "admin@openskillnepal.com",
+        templateKey: "ADMIN_NEW_APPLICATION_ALERT",
+        idempotencyKey: `admin-alert:${result.application.id}`,
         vars: {
           applicantName: data.fullName,
           referenceNumber: result.application.referenceNumber,
+          wardName: ward.nameEn,
         },
-      }).catch((err) => console.error("Notification dispatch failed:", err));
-    }
+      })
+    );
+
+    await Promise.allSettled(notificationTasks);
 
     return NextResponse.json(
       {

@@ -145,6 +145,7 @@ model Application {
   selectionDecision SelectionDecision?
   cohortEnrollments CohortEnrollment[]
   notifications     Notification[]
+  emailThreads      EmailThread[]
 
   @@unique([programmeId, applicantId])
   @@index([programmeId, currentStatus])
@@ -263,6 +264,8 @@ model Administrator {
   selectionDecisions SelectionDecision[]
   cohortAssignments  CohortEnrollment[]
   auditLogs          AuditLog[]
+  sentEmailMessages  EmailMessage[]
+  emailAuditLogs     EmailAuditLog[]
 
   @@index([roleId])
 }
@@ -299,4 +302,190 @@ model Notification {
 
   @@index([applicationId])
   @@index([status])
+}
+
+enum EmailDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum EmailMessageStatus {
+  RECEIVED
+  QUEUED
+  SENT
+  DELIVERED
+  BOUNCED
+  COMPLAINED
+  REJECTED
+  FAILED
+}
+
+enum EmailEventType {
+  RECEIVED
+  SEND
+  DELIVERY
+  BOUNCE
+  COMPLAINT
+  REJECT
+}
+
+enum EmailRecipientType {
+  TO
+  CC
+  BCC
+}
+
+model EmailAccount {
+  id               String   @id @default(cuid())
+  address          String   @unique
+  displayName      String
+  canSend          Boolean  @default(true)
+  canReceive       Boolean  @default(true)
+  allowedRoleNames Json
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  messages EmailMessage[]
+}
+
+model EmailThread {
+  id                String   @id @default(cuid())
+  subject           String
+  normalizedSubject String
+  mailboxAddress    String
+  participantEmail  String
+  participantName   String?
+  applicationId     String?
+  isRead            Boolean  @default(false)
+  isArchived        Boolean  @default(false)
+  lastMessageAt     DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  application Application?    @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  messages    EmailMessage[]
+  auditLogs   EmailAuditLog[]
+
+  @@index([mailboxAddress, isArchived, lastMessageAt])
+  @@index([participantEmail])
+  @@index([applicationId])
+  @@index([lastMessageAt])
+}
+
+model EmailMessage {
+  id                String             @id @default(cuid())
+  threadId          String
+  accountId         String?
+  direction         EmailDirection
+  status            EmailMessageStatus @default(RECEIVED)
+  fromEmail         String
+  fromName          String?
+  subject           String
+  textBody          String?
+  sanitizedHtml     String?
+  messageIdHeader   String?            @unique
+  inReplyTo         String?
+  referencesHeader  String?
+  providerMessageId String?            @unique
+  idempotencyKey    String?            @unique
+  s3Bucket          String?
+  s3Key             String?
+  spamVerdict       String?
+  virusVerdict      String?
+  sentByAdminId     String?
+  receivedAt        DateTime?
+  sentAt            DateTime?
+  createdAt         DateTime           @default(now())
+
+  thread      EmailThread       @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  account     EmailAccount?     @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  sentByAdmin Administrator?    @relation(fields: [sentByAdminId], references: [id], onDelete: SetNull)
+  recipients  EmailRecipient[]
+  attachments EmailAttachment[]
+  events      EmailEvent[]
+  auditLogs   EmailAuditLog[]
+
+  @@index([threadId, createdAt])
+  @@index([direction, status])
+  @@index([fromEmail])
+  @@index([createdAt])
+}
+
+model EmailRecipient {
+  id          String             @id @default(cuid())
+  messageId   String
+  type        EmailRecipientType
+  address     String
+  displayName String?
+
+  message EmailMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@index([address])
+}
+
+model EmailAttachment {
+  id               String   @id @default(cuid())
+  messageId        String
+  filename         String
+  contentType      String
+  sizeBytes        Int
+  s3Bucket         String
+  s3Key            String
+  isAllowed        Boolean  @default(true)
+  quarantineReason String?
+  sha256           String?
+  createdAt        DateTime @default(now())
+
+  message EmailMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+}
+
+model EmailEvent {
+  id                String         @id @default(cuid())
+  messageId         String?
+  providerMessageId String?
+  eventType         EmailEventType
+  providerEventId   String         @unique
+  detailJson        Json?
+  occurredAt        DateTime       @default(now())
+  createdAt         DateTime       @default(now())
+
+  message EmailMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([messageId, occurredAt])
+  @@index([providerMessageId])
+  @@index([eventType])
+}
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  name      String
+  subject   String
+  textBody  String
+  htmlBody  String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EmailAuditLog {
+  id           String   @id @default(cuid())
+  adminId      String?
+  threadId     String?
+  messageId    String?
+  action       String
+  metadataJson Json?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  admin   Administrator? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  thread  EmailThread?   @relation(fields: [threadId], references: [id], onDelete: SetNull)
+  message EmailMessage?  @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([threadId, createdAt])
+  @@index([adminId])
 }
