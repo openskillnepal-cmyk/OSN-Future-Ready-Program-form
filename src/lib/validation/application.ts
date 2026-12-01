@@ -38,6 +38,18 @@ const mobileSchema = z
       "Enter a valid 10-digit Nepal mobile number (e.g., 98XXXXXXXX).",
   });
 
+export const HIGHEST_QUALIFICATION_VALUES = [
+  "SEE",
+  "PLUS_TWO",
+  "DIPLOMA",
+  "BACHELOR",
+  "MASTER",
+  "PHD",
+  "OTHER",
+] as const;
+
+export type HighestQualification = (typeof HIGHEST_QUALIFICATION_VALUES)[number];
+
 export const applicationSubmissionSchema = z
   .object({
     fullName: z.string().trim().min(2, "Full name is required.").max(120),
@@ -93,6 +105,7 @@ export const applicationSubmissionSchema = z
       .max(160)
       .optional()
       .or(z.literal("").transform(() => undefined)),
+    highestQualification: z.enum(HIGHEST_QUALIFICATION_VALUES),
     currentStatusOrOccupation: z
       .string()
       .trim()

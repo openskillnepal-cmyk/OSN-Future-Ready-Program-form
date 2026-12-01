@@ -51,6 +51,7 @@ interface ApplicationRow {
 interface ApplicationDetail extends ApplicationRow {
   municipality: string;
   institutionOrOrg: string | null;
+  highestQualification: string | null;
   motivationStatement: string;
   aiExperienceDetails: string | null;
   internalNotes: string | null;
@@ -644,6 +645,12 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
                   <span className="text-slate-500">Ward:</span>{" "}
                   <span className="font-semibold">
                     Ward {selectedApp.ward.wardNumber}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Highest Qualification:</span>{" "}
+                  <span className="font-semibold">
+                    {selectedApp.highestQualification ?? "N/A"}
                   </span>
                 </div>
                 <div>

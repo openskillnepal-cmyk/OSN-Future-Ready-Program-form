@@ -97,6 +97,7 @@ describe("Database Selection, Concurrency (Max 50), Online Cohort & Audit Tests"
           applicantId: a.id,
           wardId,
           municipality: "Urlabari Municipality",
+          highestQualification: "BACHELOR",
           currentStatusOrOccupation: "Student",
           motivationStatement:
             "Synthetic test candidate for 50-seat concurrency verification.",

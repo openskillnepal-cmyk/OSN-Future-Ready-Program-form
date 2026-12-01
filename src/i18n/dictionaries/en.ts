@@ -114,6 +114,17 @@ export interface Dictionary {
     municipalityLabel: string;
     backgroundSection: string;
     institutionLabel: string;
+    qualificationLabel: string;
+    qualificationPlaceholder: string;
+    qualificationOptions: {
+      SEE: string;
+      PLUS_TWO: string;
+      DIPLOMA: string;
+      BACHELOR: string;
+      MASTER: string;
+      PHD: string;
+      OTHER: string;
+    };
     statusLabel: string;
     statusPlaceholder: string;
     aiExperienceLabel: string;
@@ -424,6 +435,17 @@ export const en: Dictionary = {
     municipalityLabel: "Municipality",
     backgroundSection: "3. Education, AI Experience & Motivation",
     institutionLabel: "School, College, or Organization",
+    qualificationLabel: "Highest Qualification",
+    qualificationPlaceholder: "Select highest qualification",
+    qualificationOptions: {
+      SEE: "SEE (Class 10)",
+      PLUS_TWO: "+2 / Higher Secondary",
+      DIPLOMA: "Diploma",
+      BACHELOR: "Bachelor's Degree",
+      MASTER: "Master's Degree",
+      PHD: "PhD / Doctorate",
+      OTHER: "Other",
+    },
     statusLabel: "Current Educational or Professional Status",
     statusPlaceholder: "e.g., Grade 11 Student, Bachelor's Student, Teacher",
     aiExperienceLabel: "Previous Experience with AI",

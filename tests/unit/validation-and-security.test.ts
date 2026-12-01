@@ -32,6 +32,7 @@ describe("Application Validation & Security Unit Tests", () => {
       grandfatherName: "Ram Shrestha",
       wardNumber: 4,
       municipality: "Urlabari Municipality",
+      highestQualification: "BACHELOR",
       currentStatusOrOccupation: "Bachelor Student",
       motivationStatement:
         "I want to build practical AI micro-tools for local education.",
@@ -50,6 +51,7 @@ describe("Application Validation & Security Unit Tests", () => {
       mobileNumber: "9841000001",
       wardNumber: 4,
       municipality: "Urlabari Municipality",
+      highestQualification: "BACHELOR",
       currentStatusOrOccupation: "Bachelor Student",
       motivationStatement:
         "I want to build practical AI micro-tools for local education.",
@@ -78,6 +80,7 @@ describe("Application Validation & Security Unit Tests", () => {
       grandfatherName: "Bir Limbu",
       wardNumber: 2,
       municipality: "Urlabari Municipality",
+      highestQualification: "SEE",
       currentStatusOrOccupation: "Grade 10 Student",
       motivationStatement:
         "Interested in learning AI foundations and building micro-tools.",
@@ -105,6 +108,7 @@ describe("Application Validation & Security Unit Tests", () => {
       grandfatherName: "Bir Limbu",
       wardNumber: 2,
       municipality: "Urlabari Municipality",
+      highestQualification: "SEE",
       currentStatusOrOccupation: "Grade 10 Student",
       motivationStatement:
         "Interested in learning AI foundations and building micro-tools.",

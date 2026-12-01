@@ -139,6 +139,7 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
       grandfatherName: "E2E Grandfather",
       wardNumber: 5,
       municipality: "Urlabari Municipality",
+      highestQualification: "BACHELOR",
       currentStatusOrOccupation: "Graduate",
       motivationStatement:
         "I want to build practical AI micro-tools for Urlabari community.",

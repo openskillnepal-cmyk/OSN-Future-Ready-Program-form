@@ -23,6 +23,7 @@ interface FormState {
   wardNumber: string;
   municipality: string;
   institutionOrOrg: string;
+  highestQualification: string;
   currentStatusOrOccupation: string;
   aiExperienceLevel: "NONE" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
   aiExperienceDetails: string;
@@ -56,6 +57,7 @@ export function ApplicationForm({
     wardNumber: "",
     municipality: programme.municipality,
     institutionOrOrg: "",
+    highestQualification: "",
     currentStatusOrOccupation: "",
     aiExperienceLevel: "NONE",
     aiExperienceDetails: "",
@@ -152,6 +154,7 @@ export function ApplicationForm({
       wardNumber: form.wardNumber,
       municipality: form.municipality,
       institutionOrOrg: form.institutionOrOrg || undefined,
+      highestQualification: form.highestQualification,
       currentStatusOrOccupation: form.currentStatusOrOccupation,
       motivationStatement: form.motivationStatement,
       aiExperienceLevel: form.aiExperienceLevel,
@@ -509,6 +512,45 @@ export function ApplicationForm({
                 }
                 className={inputBase}
               />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-navy-950">
+                {dict.apply.qualificationLabel}{" "}
+                <span className="text-rose-600">*</span>
+              </label>
+              <select
+                required
+                value={form.highestQualification}
+                onChange={(e) =>
+                  setForm({ ...form, highestQualification: e.target.value })
+                }
+                className={inputBase}
+              >
+                <option value="" disabled>
+                  {dict.apply.qualificationPlaceholder}
+                </option>
+                {(
+                  [
+                    "SEE",
+                    "PLUS_TWO",
+                    "DIPLOMA",
+                    "BACHELOR",
+                    "MASTER",
+                    "PHD",
+                    "OTHER",
+                  ] as const
+                ).map((q) => (
+                  <option key={q} value={q}>
+                    {dict.apply.qualificationOptions[q]}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors.highestQualification && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {fieldErrors.highestQualification}
+                </p>
+              )}
             </div>
           </div>
 

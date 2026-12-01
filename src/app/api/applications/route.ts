@@ -172,6 +172,7 @@ export async function POST(req: NextRequest) {
           wardId: ward.id,
           municipality: data.municipality,
           institutionOrOrg: data.institutionOrOrg ?? null,
+          highestQualification: data.highestQualification,
           currentStatusOrOccupation: data.currentStatusOrOccupation,
           motivationStatement: data.motivationStatement,
           aiExperienceLevel: data.aiExperienceLevel,
