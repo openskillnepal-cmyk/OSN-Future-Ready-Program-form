@@ -55,10 +55,10 @@ export function LandingContent({
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center opacity-45"
+          className="object-cover object-center opacity-35"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/82 to-navy-950/55" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.22),transparent_48%)]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-navy-950 via-navy-950/90 to-navy-950/65" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.18),transparent_48%)]" />
         <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
           <div className="max-w-3xl space-y-6">
             <div className="inline-flex items-center rounded-xl bg-white/95 px-3.5 py-2 shadow-md ring-1 ring-white/20 backdrop-blur-sm">
@@ -73,20 +73,17 @@ export function LandingContent({
             </div>
 
             <div>
-              <Badge
-                tone="amber"
-                className="border-amber-400/30 bg-amber-400/15 text-amber-200"
-              >
-                <MapPin className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/50 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-100 shadow-sm backdrop-blur-sm">
+                <MapPin className="h-3.5 w-3.5 text-amber-300" />
                 <span>{dict.home.badge}</span>
-              </Badge>
+              </span>
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-5xl">
               {isNe ? programme.nameNe : programme.nameEn}
             </h1>
 
-            <p className="text-base leading-relaxed text-slate-300 sm:text-lg">
+            <p className="text-base leading-relaxed text-slate-100 sm:text-lg">
               {dict.home.heroSubtitle}
             </p>
 
