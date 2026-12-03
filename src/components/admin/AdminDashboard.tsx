@@ -686,8 +686,18 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
           </div>
 
           {selectedApp && (
-            <div className="rounded-2xl border-2 border-navy-900/20 bg-white p-6 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Review ${selectedApp.applicant.fullName}`}
+              onClick={() => setSelectedApp(null)}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-6"
+              >
+              <div className="sticky top-0 z-10 -mx-6 -mt-6 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-6 py-4">
                 <div>
                   <p className="font-mono text-xs text-slate-500">
                     {selectedApp.referenceNumber}
@@ -933,6 +943,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
                     Not Selected
                   </Button>
                 </div>
+              </div>
               </div>
             </div>
           )}
