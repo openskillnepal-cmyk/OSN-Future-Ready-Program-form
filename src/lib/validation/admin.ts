@@ -35,6 +35,13 @@ export const adminSelectionSchema = z.object({
   rationale: z.string().trim().max(1000).optional(),
 });
 
+export const adminBulkSelectionSchema = adminSelectionSchema.extend({
+  applicationIds: z
+    .array(z.string().trim().min(1))
+    .min(1, "Select at least one application")
+    .max(100, "Cannot process more than 100 applications at once"),
+});
+
 export const adminCohortUpdateSchema = z.object({
   status: z.enum(["PLANNED", "ACTIVE", "COMPLETED"]).optional(),
   scheduleNotesEn: z.string().trim().max(2000).optional(),

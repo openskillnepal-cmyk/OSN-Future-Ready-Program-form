@@ -260,6 +260,22 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
     );
     expect(revSelect.status).toBe(403);
 
+    const revBulkSelect = await fetch(
+      `${BASE_URL}/api/admin/applications/bulk-select`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: revCookie,
+        },
+        body: JSON.stringify({
+          applicationIds: [appId],
+          decision: "WAITLISTED",
+        }),
+      }
+    );
+    expect(revBulkSelect.status).toBe(403);
+
     const revExport = await fetch(`${BASE_URL}/api/admin/export`, {
       headers: { Cookie: revCookie },
     });
@@ -350,6 +366,51 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
       body: JSON.stringify({ email: superAdminEmail }),
     });
     const superCookie = superLogin.headers.get("set-cookie")!.split(";")[0]!;
+
+    // SUPER_ADMIN can bulk-select applications (and partial failures are reported)
+    const bulkWaitlistRes = await fetch(
+      `${BASE_URL}/api/admin/applications/bulk-select`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: BASE_ORIGIN,
+          Cookie: superCookie,
+        },
+        body: JSON.stringify({
+          applicationIds: [appId, "non-existent-app-id"],
+          decision: "WAITLISTED",
+          rationale: "E2E bulk waitlist check",
+        }),
+      }
+    );
+    expect(bulkWaitlistRes.status).toBe(200);
+    const bulkWaitlistData = (await bulkWaitlistRes.json()) as {
+      succeeded: string[];
+      failed: Array<{ id: string; code: string }>;
+    };
+    expect(bulkWaitlistData.succeeded).toEqual([appId]);
+    expect(bulkWaitlistData.failed[0]?.id).toBe("non-existent-app-id");
+    expect(bulkWaitlistData.failed[0]?.code).toBe("APPLICATION_NOT_FOUND");
+
+    // Restore back to SELECTED_PHYSICAL via bulk-select
+    const bulkPhysicalRes = await fetch(
+      `${BASE_URL}/api/admin/applications/bulk-select`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: BASE_ORIGIN,
+          Cookie: superCookie,
+        },
+        body: JSON.stringify({
+          applicationIds: [appId],
+          decision: "SELECTED_PHYSICAL",
+          rationale: "E2E bulk physical restore",
+        }),
+      }
+    );
+    expect(bulkPhysicalRes.status).toBe(200);
 
     // Invalid broadcast payload rejected (400)
     const badBroadcast = await fetch(

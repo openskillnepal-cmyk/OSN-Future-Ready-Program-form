@@ -107,6 +107,10 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
     ward_representation: 15,
   });
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkRationale, setBulkRationale] = useState("");
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
+  const [bulkFeedbackMsg, setBulkFeedbackMsg] = useState<string | null>(null);
 
   const [settingsForm, setSettingsForm] = useState({
     registrationOpen: true,
@@ -329,6 +333,90 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
       openApplicationDetail(selectedApp.id);
     } else {
       setFeedbackMsg(data.message || "Selection failed.");
+    }
+  };
+
+  const visibleSelectedIds = selectedIds.filter((id) =>
+    apps.some((a) => a.id === id)
+  );
+
+  const toggleSelectAll = () => {
+    if (apps.length === 0) return;
+    if (visibleSelectedIds.length === apps.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(apps.map((a) => a.id));
+    }
+  };
+
+  const toggleSelectRow = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkSelection = async (
+    decision:
+      | "SELECTED_PHYSICAL"
+      | "SELECTED_ONLINE"
+      | "WAITLISTED"
+      | "NOT_SELECTED"
+  ) => {
+    if (visibleSelectedIds.length === 0 || bulkSubmitting) return;
+    const confirmed = window.confirm(
+      `Apply "${decision}" to ${visibleSelectedIds.length} selected applicant(s)?`
+    );
+    if (!confirmed) return;
+
+    setBulkSubmitting(true);
+    setBulkFeedbackMsg(null);
+    try {
+      const res = await fetch(
+        withBasePath("/api/admin/applications/bulk-select"),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            applicationIds: visibleSelectedIds,
+            decision,
+            rationale: bulkRationale.trim() || undefined,
+          }),
+        }
+      );
+      const data = (await res.json()) as {
+        succeeded?: string[];
+        failed?: Array<{ id: string; code: string; error: string }>;
+        message?: string;
+        error?: string;
+      };
+
+      const okCount = data.succeeded?.length ?? 0;
+      const failCount = data.failed?.length ?? 0;
+
+      if (res.ok) {
+        if (failCount === 0) {
+          setBulkFeedbackMsg(
+            `Bulk decision "${decision}" applied to ${okCount} applicant(s).`
+          );
+          setSelectedIds([]);
+          setBulkRationale("");
+        } else {
+          setBulkFeedbackMsg(
+            `Applied "${decision}" to ${okCount} applicant(s); ${failCount} failed (${data.failed?.[0]?.error ?? "error"}).`
+          );
+          setSelectedIds(data.failed?.map((f) => f.id) ?? []);
+        }
+        loadApplications();
+        loadOverview();
+      } else {
+        setBulkFeedbackMsg(
+          data.message || data.error || "Bulk selection failed."
+        );
+      }
+    } catch {
+      setBulkFeedbackMsg("Network error while applying bulk selection.");
+    } finally {
+      setBulkSubmitting(false);
     }
   };
 
@@ -628,10 +716,91 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
             </a>
           </div>
 
+          {bulkFeedbackMsg && (
+            <div className="rounded-xl border border-navy-200 bg-navy-50 px-4 py-3 text-sm font-medium text-navy-900">
+              {bulkFeedbackMsg}
+            </div>
+          )}
+
+          {visibleSelectedIds.length > 0 && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-navy-200 bg-navy-50/70 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Badge tone="navy">{visibleSelectedIds.length} selected</Badge>
+                  <span className="text-xs font-semibold text-navy-900">
+                    Bulk Selection Action
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="text-xs font-medium text-slate-600 underline hover:text-navy-900"
+                >
+                  Clear selection
+                </button>
+              </div>
+              <input
+                type="text"
+                placeholder="Optional rationale for all selected applicants..."
+                value={bulkRationale}
+                onChange={(e) => setBulkRationale(e.target.value)}
+                disabled={bulkSubmitting}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={bulkSubmitting}
+                  onClick={() => handleBulkSelection("SELECTED_PHYSICAL")}
+                >
+                  Select Physical (Max 50)
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  disabled={bulkSubmitting}
+                  onClick={() => handleBulkSelection("SELECTED_ONLINE")}
+                >
+                  Assign Online Training
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={bulkSubmitting}
+                  onClick={() => handleBulkSelection("WAITLISTED")}
+                >
+                  Waitlist
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={bulkSubmitting}
+                  onClick={() => handleBulkSelection("NOT_SELECTED")}
+                >
+                  Reject (Not Selected)
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-surface-50 text-xs uppercase text-slate-500">
                 <tr>
+                  <th className="w-10 px-4 py-3">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all visible applicants"
+                      checked={apps.length > 0 && visibleSelectedIds.length === apps.length}
+                      onChange={toggleSelectAll}
+                      className="h-4 w-4 rounded border-slate-300 text-navy-900 focus:ring-navy-500"
+                    />
+                  </th>
                   <th className="px-4 py-3">Ref</th>
                   <th className="px-4 py-3">Applicant</th>
                   <th className="px-4 py-3">Ward</th>
@@ -642,6 +811,15 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
               <tbody className="divide-y divide-slate-100">
                 {apps.map((a) => (
                   <tr key={a.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${a.referenceNumber}`}
+                        checked={selectedIds.includes(a.id)}
+                        onChange={() => toggleSelectRow(a.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-navy-900 focus:ring-navy-500"
+                      />
+                    </td>
                     <td className="px-4 py-3 font-mono text-xs font-semibold">
                       {a.referenceNumber}
                     </td>
@@ -674,7 +852,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
                 {apps.length === 0 && (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="px-4 py-8 text-center text-xs text-slate-500"
                     >
                       No matching applications found.
