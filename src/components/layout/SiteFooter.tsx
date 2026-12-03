@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useI18n } from "@/i18n/I18nProvider";
+import { withBasePath } from "@/lib/config/paths";
 
 export function SiteFooter() {
   const { locale, dict } = useI18n();
@@ -15,7 +16,7 @@ export function SiteFooter() {
         <div className="space-y-2.5">
           <div className="inline-flex items-center rounded-lg bg-white px-2.5 py-1.5">
             <Image
-              src={isNe ? "/images/urlabari-ne.png" : "/images/urlabari-en.png"}
+              src={withBasePath(isNe ? "/images/urlabari-ne.png" : "/images/urlabari-en.png")}
               alt={dict.brand.municipality}
               width={240}
               height={54}
