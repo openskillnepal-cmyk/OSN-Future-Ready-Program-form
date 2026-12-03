@@ -42,7 +42,7 @@ async function main() {
         programmeId: programme.id,
         wardNumber,
         nameEn: `Ward ${wardNumber}`,
-        nameNe: `à¤µà¤¡à¤¾ à¤¨à¤‚. ${wardNumber}`,
+        nameNe: `वडा नं. ${wardNumber}`,
       },
     });
   }

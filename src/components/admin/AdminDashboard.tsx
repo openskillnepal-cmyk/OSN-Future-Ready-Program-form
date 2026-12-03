@@ -109,12 +109,18 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
 
   const [settingsForm, setSettingsForm] = useState({
     registrationOpen: true,
+    registrationStart: "",
+    registrationEnd: "",
     contactEmail: "",
     contactPhone: "",
     datesEn: "",
     datesNe: "",
     venueEn: "",
     venueNe: "",
+    feeEn: "",
+    feeNe: "",
+    eligibilityEn: "",
+    eligibilityNe: "",
   });
 
   const loadOverview = useCallback(async () => {
@@ -173,12 +179,22 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
             const ne = (data.contentNeJson ?? {}) as Record<string, string>;
             setSettingsForm({
               registrationOpen: Boolean(data.registrationOpen),
+              registrationStart: data.registrationStart
+                ? String(data.registrationStart).slice(0, 10)
+                : "",
+              registrationEnd: data.registrationEnd
+                ? String(data.registrationEnd).slice(0, 10)
+                : "",
               contactEmail: data.contactEmail ?? "",
               contactPhone: data.contactPhone ?? "",
               datesEn: en.datesText ?? "",
               datesNe: ne.datesText ?? "",
               venueEn: en.venueText ?? "",
               venueNe: ne.venueText ?? "",
+              feeEn: en.feeText ?? "",
+              feeNe: ne.feeText ?? "",
+              eligibilityEn: en.eligibilityNotes ?? "",
+              eligibilityNe: ne.eligibilityNotes ?? "",
             });
           }
         });
@@ -291,15 +307,21 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         registrationOpen: settingsForm.registrationOpen,
+        registrationStart: settingsForm.registrationStart || null,
+        registrationEnd: settingsForm.registrationEnd || null,
         contactEmail: settingsForm.contactEmail,
         contactPhone: settingsForm.contactPhone,
         contentEnJson: {
           datesText: settingsForm.datesEn,
           venueText: settingsForm.venueEn,
+          feeText: settingsForm.feeEn,
+          eligibilityNotes: settingsForm.eligibilityEn,
         },
         contentNeJson: {
           datesText: settingsForm.datesNe,
           venueText: settingsForm.venueNe,
+          feeText: settingsForm.feeNe,
+          eligibilityNotes: settingsForm.eligibilityNe,
         },
       }),
     });
@@ -877,60 +899,184 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
             <span>Public Registration Open</span>
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <input
-              type="email"
-              placeholder="Contact Email"
-              value={settingsForm.contactEmail}
-              onChange={(e) =>
-                setSettingsForm({ ...settingsForm, contactEmail: e.target.value })
-              }
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Contact Phone"
-              value={settingsForm.contactPhone}
-              onChange={(e) =>
-                setSettingsForm({ ...settingsForm, contactPhone: e.target.value })
-              }
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Dates (EN)"
-              value={settingsForm.datesEn}
-              onChange={(e) =>
-                setSettingsForm({ ...settingsForm, datesEn: e.target.value })
-              }
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Dates (NE)"
-              value={settingsForm.datesNe}
-              onChange={(e) =>
-                setSettingsForm({ ...settingsForm, datesNe: e.target.value })
-              }
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Venue (EN)"
-              value={settingsForm.venueEn}
-              onChange={(e) =>
-                setSettingsForm({ ...settingsForm, venueEn: e.target.value })
-              }
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Venue (NE)"
-              value={settingsForm.venueNe}
-              onChange={(e) =>
-                setSettingsForm({ ...settingsForm, venueNe: e.target.value })
-              }
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Contact Email
+              </label>
+              <input
+                type="email"
+                placeholder="info@openskillnepal.com"
+                value={settingsForm.contactEmail}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, contactEmail: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Contact Phone
+              </label>
+              <input
+                type="text"
+                placeholder="98XXXXXXXX"
+                value={settingsForm.contactPhone}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, contactPhone: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Registration Start Date
+              </label>
+              <input
+                type="date"
+                value={settingsForm.registrationStart}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    registrationStart: e.target.value,
+                  })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Registration End Date
+              </label>
+              <input
+                type="date"
+                value={settingsForm.registrationEnd}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    registrationEnd: e.target.value,
+                  })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Programme Dates (English)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g., 2083 Mangsir 26 – 27"
+                value={settingsForm.datesEn}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, datesEn: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Programme Dates (Nepali)
+              </label>
+              <input
+                type="text"
+                placeholder="उदाहरण: २०८३ मंसिर २६ – २७"
+                value={settingsForm.datesNe}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, datesNe: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Venue (English)
+              </label>
+              <input
+                type="text"
+                placeholder="Urlabari Municipality"
+                value={settingsForm.venueEn}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, venueEn: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Venue (Nepali)
+              </label>
+              <input
+                type="text"
+                placeholder="उर्लाबारी नगरपालिकाको कार्यालय"
+                value={settingsForm.venueNe}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, venueNe: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Participation Fee (English)
+              </label>
+              <input
+                type="text"
+                placeholder="Public Programme — Details announced upon selection"
+                value={settingsForm.feeEn}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, feeEn: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Participation Fee (Nepali)
+              </label>
+              <input
+                type="text"
+                placeholder="सार्वजनिक कार्यक्रम — छनोट पश्चात् विवरण जानकारी गराइनेछ"
+                value={settingsForm.feeNe}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, feeNe: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Eligibility (English)
+              </label>
+              <textarea
+                rows={2}
+                placeholder="Open to interested individuals residing in Wards 1–9 of Urlabari Municipality."
+                value={settingsForm.eligibilityEn}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    eligibilityEn: e.target.value,
+                  })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Eligibility (Nepali)
+              </label>
+              <textarea
+                rows={2}
+                placeholder="उर्लाबारी नगरपालिकाको वडा नं. १–९ का इच्छुक व्यक्तिहरूका लागि खुला।"
+                value={settingsForm.eligibilityNe}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    eligibilityNe: e.target.value,
+                  })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
           </div>
           <Button type="submit" size="md">
             Save Bilingual Settings

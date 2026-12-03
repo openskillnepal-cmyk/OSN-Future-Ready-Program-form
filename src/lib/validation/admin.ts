@@ -45,6 +45,8 @@ export const adminCohortUpdateSchema = z.object({
 
 export const adminSettingsUpdateSchema = z.object({
   registrationOpen: z.boolean(),
+  registrationStart: z.string().trim().nullable().optional(),
+  registrationEnd: z.string().trim().nullable().optional(),
   contactEmail: z.string().trim().email(),
   contactPhone: z.string().trim().min(3).max(80),
   contentEnJson: z.record(z.string(), z.string()),

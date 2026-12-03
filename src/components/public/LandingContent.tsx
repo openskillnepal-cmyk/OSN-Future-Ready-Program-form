@@ -538,6 +538,13 @@ export function LandingContent({
                 <p className="mt-2 text-sm font-semibold text-navy-950">
                   {datesText}
                 </p>
+                {(programme.registrationStart || programme.registrationEnd) && (
+                  <p className="mt-1 text-xs text-slate-600">
+                    {isNe ? "दर्ता अवधि:" : "Registration:"}{" "}
+                    {programme.registrationStart ?? "—"} →{" "}
+                    {programme.registrationEnd ?? "—"}
+                  </p>
+                )}
               </div>
               <div className="rounded-xl border border-slate-200 bg-surface-50 p-5">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase text-slate-500">

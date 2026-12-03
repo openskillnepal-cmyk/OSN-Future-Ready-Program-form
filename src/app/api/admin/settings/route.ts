@@ -56,6 +56,20 @@ export async function PATCH(req: NextRequest) {
       where: { id: programme.settings!.id },
       data: {
         registrationOpen: parsed.data.registrationOpen,
+        ...(parsed.data.registrationStart !== undefined
+          ? {
+              registrationStart: parsed.data.registrationStart
+                ? new Date(parsed.data.registrationStart)
+                : null,
+            }
+          : {}),
+        ...(parsed.data.registrationEnd !== undefined
+          ? {
+              registrationEnd: parsed.data.registrationEnd
+                ? new Date(parsed.data.registrationEnd)
+                : null,
+            }
+          : {}),
         contactEmail: parsed.data.contactEmail,
         contactPhone: parsed.data.contactPhone,
         contentEnJson: parsed.data.contentEnJson as Prisma.InputJsonValue,
