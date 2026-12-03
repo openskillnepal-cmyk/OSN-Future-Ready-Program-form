@@ -1,4 +1,4 @@
-﻿import { getPrisma } from "@/lib/db/prisma";
+import { getPrisma } from "@/lib/db/prisma";
 
 export interface TrainingScheduleDay {
   date: string;
@@ -45,7 +45,7 @@ const DEFAULT_WARDS = Array.from({ length: 9 }, (_, i) => ({
 
 const FALLBACK_DATA: PublicProgrammeData = {
   nameEn: "OSN Future Ready Programme 2026",
-  nameNe: "ओएसएन फ्युचर रेडी कार्यक्रम २०२६",
+  nameNe: "ओ.एस.एन फ्युचर रेडी कार्यक्रम २०२६",
   taglineEn: "Preparing Students to Build the Future with AI.",
   taglineNe: "एआईमार्फत भविष्य निर्माण गर्न विद्यार्थीहरूलाई तयार पार्दै।",
   municipality: "Urlabari Municipality",

@@ -49,10 +49,19 @@ export function LandingContent({
     <div className="bg-surface-50">
       {/* 1. Hero and Programme Introduction */}
       <section className="relative overflow-hidden bg-navy-950 text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.18),transparent_48%)]" />
+        <Image
+          src={withBasePath("/images/hero-teaching-learning.jpg")}
+          alt="AI workshop teaching and learning session"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center opacity-45"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/82 to-navy-950/55" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.22),transparent_48%)]" />
         <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
           <div className="max-w-3xl space-y-6">
-            <div className="inline-flex items-center rounded-xl bg-white px-3.5 py-2 shadow-sm">
+            <div className="inline-flex items-center rounded-xl bg-white/95 px-3.5 py-2 shadow-md ring-1 ring-white/20 backdrop-blur-sm">
               <Image
                 src={withBasePath(isNe ? "/images/urlabari-ne.png" : "/images/urlabari-en.png")}
                 alt={dict.brand.municipality}
@@ -98,27 +107,27 @@ export function LandingContent({
           </div>
 
           <div className="mt-12 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-xs">
+            <div className="rounded-2xl border border-white/15 bg-navy-950/60 p-5 shadow-lg backdrop-blur-md transition hover:border-amber-400/40">
               <Users className="mb-2 h-5 w-5 text-accent-500" />
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">
                 {dict.home.physicalSeatsLabel}
               </p>
               <p className="mt-1 text-lg font-bold text-white">
                 {dict.home.physicalSeatsValue}
               </p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-xs">
+            <div className="rounded-2xl border border-white/15 bg-navy-950/60 p-5 shadow-lg backdrop-blur-md transition hover:border-amber-400/40">
               <MapPin className="mb-2 h-5 w-5 text-accent-500" />
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">
                 {dict.home.wardsLabel}
               </p>
               <p className="mt-1 text-lg font-bold text-white">
                 {dict.home.wardsValue}
               </p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-xs">
+            <div className="rounded-2xl border border-white/15 bg-navy-950/60 p-5 shadow-lg backdrop-blur-md transition hover:border-amber-400/40">
               <Laptop className="mb-2 h-5 w-5 text-accent-500" />
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">
                 {dict.home.formatLabel}
               </p>
               <p className="mt-1 text-lg font-bold text-white">
