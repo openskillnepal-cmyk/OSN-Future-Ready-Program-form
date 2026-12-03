@@ -111,6 +111,9 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
   const [bulkRationale, setBulkRationale] = useState("");
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [bulkFeedbackMsg, setBulkFeedbackMsg] = useState<string | null>(null);
+  const [appsTotal, setAppsTotal] = useState(0);
+  const [appsPage, setAppsPage] = useState(1);
+  const [appsPageSize, setAppsPageSize] = useState(50);
 
   const [settingsForm, setSettingsForm] = useState({
     registrationOpen: true,
@@ -152,12 +155,15 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
     if (search) params.set("q", search);
     if (wardFilter) params.set("ward", wardFilter);
     if (statusFilter) params.set("status", statusFilter);
+    params.set("page", String(appsPage));
+    params.set("pageSize", String(appsPageSize));
     const res = await fetch(withBasePath(`/api/admin/applications?${params.toString()}`));
     if (res.ok) {
       const data = await res.json();
       setApps(data.items ?? []);
+      setAppsTotal(data.total ?? 0);
     }
-  }, [search, wardFilter, statusFilter]);
+  }, [search, wardFilter, statusFilter, appsPage, appsPageSize]);
 
   useEffect(() => {
     let active = true;
@@ -178,10 +184,15 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
       if (search) params.set("q", search);
       if (wardFilter) params.set("ward", wardFilter);
       if (statusFilter) params.set("status", statusFilter);
+    params.set("page", String(appsPage));
+    params.set("pageSize", String(appsPageSize));
       fetch(withBasePath(`/api/admin/applications?${params.toString()}`))
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (active && data) setApps(data.items ?? []);
+          if (active && data) {
+            setApps(data.items ?? []);
+            setAppsTotal(data.total ?? 0);
+          }
         });
     } else if (tab === "cohorts") {
       fetch(withBasePath("/api/admin/cohorts"))
@@ -244,7 +255,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
     return () => {
       active = false;
     };
-  }, [tab, search, wardFilter, statusFilter]);
+  }, [tab, search, wardFilter, statusFilter, appsPage, appsPageSize]);
 
   const openApplicationDetail = async (id: string) => {
     setFeedbackMsg(null);
@@ -670,13 +681,19 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
                 type="text"
                 placeholder="Search name, reference, mobile..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setAppsPage(1);
+                }}
                 className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
               />
             </div>
             <select
               value={wardFilter}
-              onChange={(e) => setWardFilter(e.target.value)}
+              onChange={(e) => {
+                setWardFilter(e.target.value);
+                setAppsPage(1);
+              }}
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
             >
               <option value="">All Wards</option>
@@ -688,7 +705,10 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
             </select>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setAppsPage(1);
+              }}
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
             >
               <option value="">All Statuses</option>
@@ -788,9 +808,9 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          <div className="max-h-[65vh] overflow-auto rounded-2xl border border-slate-200 bg-white">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-surface-50 text-xs uppercase text-slate-500">
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-surface-50 text-xs uppercase text-slate-500">
                 <tr>
                   <th className="w-10 px-4 py-3">
                     <input
@@ -861,6 +881,61 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
                 )}
               </tbody>
             </table>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm">
+            <div className="text-xs text-slate-600">
+              {appsTotal === 0
+                ? "Showing 0 applicants"
+                : `Showing ${(appsPage - 1) * appsPageSize + 1}–${Math.min(
+                    appsPage * appsPageSize,
+                    appsTotal
+                  )} of ${appsTotal} applicants`}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-xs text-slate-600">
+                <span>Rows:</span>
+                <select
+                  value={appsPageSize}
+                  onChange={(e) => {
+                    setAppsPageSize(Number(e.target.value));
+                    setAppsPage(1);
+                  }}
+                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-navy-900"
+                >
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </label>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={appsPage <= 1}
+                  onClick={() => setAppsPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                <span className="text-xs font-medium text-slate-700">
+                  Page {appsPage} of {Math.max(1, Math.ceil(appsTotal / appsPageSize))}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={appsPage >= Math.ceil(appsTotal / appsPageSize)}
+                  onClick={() =>
+                    setAppsPage((p) =>
+                      Math.min(Math.max(1, Math.ceil(appsTotal / appsPageSize)), p + 1)
+                    )
+                  }
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
           </div>
 
           {selectedApp && (
