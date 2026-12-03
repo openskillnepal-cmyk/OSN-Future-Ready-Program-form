@@ -113,6 +113,10 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
     registrationEnd: "",
     contactEmail: "",
     contactPhone: "",
+    startDateEn: "",
+    endDateEn: "",
+    startDateNe: "",
+    endDateNe: "",
     datesEn: "",
     datesNe: "",
     venueEn: "",
@@ -121,6 +125,16 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
     feeNe: "",
     eligibilityEn: "",
     eligibilityNe: "",
+    scheduleRangeStart: "",
+    scheduleRangeEnd: "",
+    trainingSchedule: [] as Array<{
+      date: string;
+      labelEn: string;
+      labelNe: string;
+      startTime: string;
+      endTime: string;
+      enabled: boolean;
+    }>,
   });
 
   const loadOverview = useCallback(async () => {
@@ -175,8 +189,18 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (active && data) {
-            const en = (data.contentEnJson ?? {}) as Record<string, string>;
-            const ne = (data.contentNeJson ?? {}) as Record<string, string>;
+            const en = (data.contentEnJson ?? {}) as Record<string, unknown>;
+            const ne = (data.contentNeJson ?? {}) as Record<string, unknown>;
+            const schedule = Array.isArray(en.trainingSchedule)
+              ? (en.trainingSchedule as Array<{
+                  date: string;
+                  labelEn: string;
+                  labelNe: string;
+                  startTime: string;
+                  endTime: string;
+                  enabled: boolean;
+                }>)
+              : [];
             setSettingsForm({
               registrationOpen: Boolean(data.registrationOpen),
               registrationStart: data.registrationStart
@@ -187,14 +211,21 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
                 : "",
               contactEmail: data.contactEmail ?? "",
               contactPhone: data.contactPhone ?? "",
-              datesEn: en.datesText ?? "",
-              datesNe: ne.datesText ?? "",
-              venueEn: en.venueText ?? "",
-              venueNe: ne.venueText ?? "",
-              feeEn: en.feeText ?? "",
-              feeNe: ne.feeText ?? "",
-              eligibilityEn: en.eligibilityNotes ?? "",
-              eligibilityNe: ne.eligibilityNotes ?? "",
+              startDateEn: String(en.startDateText ?? ""),
+              endDateEn: String(en.endDateText ?? ""),
+              startDateNe: String(ne.startDateText ?? ""),
+              endDateNe: String(ne.endDateText ?? ""),
+              datesEn: String(en.datesText ?? ""),
+              datesNe: String(ne.datesText ?? ""),
+              venueEn: String(en.venueText ?? ""),
+              venueNe: String(ne.venueText ?? ""),
+              feeEn: String(en.feeText ?? ""),
+              feeNe: String(ne.feeText ?? ""),
+              eligibilityEn: String(en.eligibilityNotes ?? ""),
+              eligibilityNe: String(ne.eligibilityNotes ?? ""),
+              scheduleRangeStart: "",
+              scheduleRangeEnd: "",
+              trainingSchedule: schedule,
             });
           }
         });
@@ -300,8 +331,51 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
     }
   };
 
+  const handleGenerateScheduleDays = () => {
+    if (!settingsForm.scheduleRangeStart || !settingsForm.scheduleRangeEnd) {
+      return;
+    }
+    const start = new Date(settingsForm.scheduleRangeStart + "T00:00:00Z");
+    const end = new Date(settingsForm.scheduleRangeEnd + "T00:00:00Z");
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+      return;
+    }
+    const existingByDate = new Map(
+      settingsForm.trainingSchedule.map((d) => [d.date, d])
+    );
+    const nextDays: typeof settingsForm.trainingSchedule = [];
+    const cur = new Date(start);
+    let idx = 1;
+    while (cur <= end && idx <= 31) {
+      const iso = cur.toISOString().slice(0, 10);
+      const prev = existingByDate.get(iso);
+      nextDays.push(
+        prev ?? {
+          date: iso,
+          labelEn: `Day ${idx} (${iso})`,
+          labelNe: `दिन ${idx} (${iso})`,
+          startTime: "10:00",
+          endTime: "16:00",
+          enabled: true,
+        }
+      );
+      cur.setUTCDate(cur.getUTCDate() + 1);
+      idx++;
+    }
+    setSettingsForm({ ...settingsForm, trainingSchedule: nextDays });
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    const composedDatesEn =
+      settingsForm.startDateEn && settingsForm.endDateEn
+        ? `${settingsForm.startDateEn} to ${settingsForm.endDateEn}`
+        : settingsForm.datesEn;
+    const composedDatesNe =
+      settingsForm.startDateNe && settingsForm.endDateNe
+        ? `${settingsForm.startDateNe} देखि ${settingsForm.endDateNe} सम्म`
+        : settingsForm.datesNe;
+
     const res = await fetch("/api/admin/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -312,21 +386,26 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
         contactEmail: settingsForm.contactEmail,
         contactPhone: settingsForm.contactPhone,
         contentEnJson: {
-          datesText: settingsForm.datesEn,
+          startDateText: settingsForm.startDateEn,
+          endDateText: settingsForm.endDateEn,
+          datesText: composedDatesEn,
           venueText: settingsForm.venueEn,
           feeText: settingsForm.feeEn,
           eligibilityNotes: settingsForm.eligibilityEn,
         },
         contentNeJson: {
-          datesText: settingsForm.datesNe,
+          startDateText: settingsForm.startDateNe,
+          endDateText: settingsForm.endDateNe,
+          datesText: composedDatesNe,
           venueText: settingsForm.venueNe,
           feeText: settingsForm.feeNe,
           eligibilityNotes: settingsForm.eligibilityNe,
         },
+        trainingSchedule: settingsForm.trainingSchedule,
       }),
     });
     if (res.ok) {
-      setFeedbackMsg("Programme settings saved.");
+      setFeedbackMsg("Programme settings and schedule saved.");
     }
   };
 
@@ -961,28 +1040,56 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">
-                Programme Dates (English)
+                Programme Start Date (English)
               </label>
               <input
                 type="text"
-                placeholder="e.g., 2083 Mangsir 26 – 27"
-                value={settingsForm.datesEn}
+                placeholder="e.g., 2083 Mangsir 26"
+                value={settingsForm.startDateEn}
                 onChange={(e) =>
-                  setSettingsForm({ ...settingsForm, datesEn: e.target.value })
+                  setSettingsForm({ ...settingsForm, startDateEn: e.target.value })
                 }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">
-                Programme Dates (Nepali)
+                Programme End Date (English)
               </label>
               <input
                 type="text"
-                placeholder="उदाहरण: २०८३ मंसिर २६ – २७"
-                value={settingsForm.datesNe}
+                placeholder="e.g., 2083 Mangsir 27"
+                value={settingsForm.endDateEn}
                 onChange={(e) =>
-                  setSettingsForm({ ...settingsForm, datesNe: e.target.value })
+                  setSettingsForm({ ...settingsForm, endDateEn: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Programme Start Date (Nepali)
+              </label>
+              <input
+                type="text"
+                placeholder="उदाहरण: २०८३ मंसिर २६"
+                value={settingsForm.startDateNe}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, startDateNe: e.target.value })
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Programme End Date (Nepali)
+              </label>
+              <input
+                type="text"
+                placeholder="उदाहरण: २०८३ मंसिर २७"
+                value={settingsForm.endDateNe}
+                onChange={(e) =>
+                  setSettingsForm({ ...settingsForm, endDateNe: e.target.value })
                 }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
@@ -1078,6 +1185,196 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
               />
             </div>
           </div>
+
+          {/* Per-Day Training Schedule Builder */}
+          <div className="rounded-xl border border-slate-200 bg-surface-50 p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-bold text-navy-950">
+                  Per-Day Training Schedule (Pick Specific Days &amp; Times)
+                </h4>
+                <p className="text-xs text-slate-600">
+                  Generate days from a date range, check/uncheck specific training days, and set each day&apos;s start and end time.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    trainingSchedule: [
+                      ...settingsForm.trainingSchedule,
+                      {
+                        date: new Date().toISOString().slice(0, 10),
+                        labelEn: `Day ${settingsForm.trainingSchedule.length + 1}`,
+                        labelNe: `दिन ${settingsForm.trainingSchedule.length + 1}`,
+                        startTime: "10:00",
+                        endTime: "16:00",
+                        enabled: true,
+                      },
+                    ],
+                  })
+                }
+              >
+                + Add Specific Day
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Range Start Date
+                </label>
+                <input
+                  type="date"
+                  value={settingsForm.scheduleRangeStart}
+                  onChange={(e) =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      scheduleRangeStart: e.target.value,
+                    })
+                  }
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Range End Date
+                </label>
+                <input
+                  type="date"
+                  value={settingsForm.scheduleRangeEnd}
+                  onChange={(e) =>
+                    setSettingsForm({
+                      ...settingsForm,
+                      scheduleRangeEnd: e.target.value,
+                    })
+                  }
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                />
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={handleGenerateScheduleDays}
+              >
+                Generate Days in Range
+              </Button>
+            </div>
+
+            {settingsForm.trainingSchedule.length > 0 && (
+              <div className="space-y-2">
+                {settingsForm.trainingSchedule.map((day, idx) => (
+                  <div
+                    key={`${day.date}-${idx}`}
+                    className="grid gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-12 sm:items-center"
+                  >
+                    <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={day.enabled}
+                        onChange={(e) => {
+                          const next = [...settingsForm.trainingSchedule];
+                          next[idx] = { ...day, enabled: e.target.checked };
+                          setSettingsForm({
+                            ...settingsForm,
+                            trainingSchedule: next,
+                          });
+                        }}
+                      />
+                      <span>Active</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={day.date}
+                      onChange={(e) => {
+                        const next = [...settingsForm.trainingSchedule];
+                        next[idx] = { ...day, date: e.target.value };
+                        setSettingsForm({
+                          ...settingsForm,
+                          trainingSchedule: next,
+                        });
+                      }}
+                      className="rounded border border-slate-300 px-2 py-1 text-xs sm:col-span-2"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Label (EN)"
+                      value={day.labelEn}
+                      onChange={(e) => {
+                        const next = [...settingsForm.trainingSchedule];
+                        next[idx] = { ...day, labelEn: e.target.value };
+                        setSettingsForm({
+                          ...settingsForm,
+                          trainingSchedule: next,
+                        });
+                      }}
+                      className="rounded border border-slate-300 px-2 py-1 text-xs sm:col-span-2"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Label (NE)"
+                      value={day.labelNe}
+                      onChange={(e) => {
+                        const next = [...settingsForm.trainingSchedule];
+                        next[idx] = { ...day, labelNe: e.target.value };
+                        setSettingsForm({
+                          ...settingsForm,
+                          trainingSchedule: next,
+                        });
+                      }}
+                      className="rounded border border-slate-300 px-2 py-1 text-xs sm:col-span-2"
+                    />
+                    <input
+                      type="time"
+                      value={day.startTime}
+                      onChange={(e) => {
+                        const next = [...settingsForm.trainingSchedule];
+                        next[idx] = { ...day, startTime: e.target.value };
+                        setSettingsForm({
+                          ...settingsForm,
+                          trainingSchedule: next,
+                        });
+                      }}
+                      className="rounded border border-slate-300 px-2 py-1 text-xs sm:col-span-1"
+                    />
+                    <input
+                      type="time"
+                      value={day.endTime}
+                      onChange={(e) => {
+                        const next = [...settingsForm.trainingSchedule];
+                        next[idx] = { ...day, endTime: e.target.value };
+                        setSettingsForm({
+                          ...settingsForm,
+                          trainingSchedule: next,
+                        });
+                      }}
+                      className="rounded border border-slate-300 px-2 py-1 text-xs sm:col-span-2"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = settingsForm.trainingSchedule.filter(
+                          (_, i) => i !== idx
+                        );
+                        setSettingsForm({
+                          ...settingsForm,
+                          trainingSchedule: next,
+                        });
+                      }}
+                      className="text-xs font-semibold text-rose-600 hover:underline sm:col-span-1"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <Button type="submit" size="md">
             Save Bilingual Settings
           </Button>

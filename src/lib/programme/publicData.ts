@@ -1,5 +1,14 @@
 ﻿import { getPrisma } from "@/lib/db/prisma";
 
+export interface TrainingScheduleDay {
+  date: string;
+  labelEn: string;
+  labelNe: string;
+  startTime: string;
+  endTime: string;
+  enabled: boolean;
+}
+
 export interface PublicProgrammeData {
   nameEn: string;
   nameNe: string;
@@ -14,6 +23,11 @@ export interface PublicProgrammeData {
   contactPhone: string;
   datesEn: string;
   datesNe: string;
+  startDateEn: string;
+  endDateEn: string;
+  startDateNe: string;
+  endDateNe: string;
+  trainingSchedule: TrainingScheduleDay[];
   venueEn: string;
   venueNe: string;
   feeEn: string;
@@ -43,6 +57,11 @@ const FALLBACK_DATA: PublicProgrammeData = {
   contactPhone: "To be announced via official portal",
   datesEn: "To be announced",
   datesNe: "चाँडै घोषणा गरिनेछ",
+  startDateEn: "",
+  endDateEn: "",
+  startDateNe: "",
+  endDateNe: "",
+  trainingSchedule: [],
   venueEn: "Urlabari Municipality (Venue to be announced)",
   venueNe: "उर्लाबारी नगरपालिका (स्थान चाँडै घोषणा गरिनेछ)",
   feeEn: "Public Programme — Details announced upon selection",
@@ -66,6 +85,37 @@ function readStringField(
     }
   }
   return fallback;
+}
+
+function readScheduleField(json: unknown): TrainingScheduleDay[] {
+  if (
+    json &&
+    typeof json === "object" &&
+    "trainingSchedule" in json &&
+    Array.isArray((json as Record<string, unknown>).trainingSchedule)
+  ) {
+    const raw = (json as Record<string, unknown>).trainingSchedule as Array<
+      Record<string, unknown>
+    >;
+    return raw
+      .filter(
+        (d) =>
+          d &&
+          typeof d === "object" &&
+          typeof d.date === "string" &&
+          typeof d.startTime === "string" &&
+          typeof d.endTime === "string"
+      )
+      .map((d) => ({
+        date: String(d.date),
+        labelEn: typeof d.labelEn === "string" ? d.labelEn : "",
+        labelNe: typeof d.labelNe === "string" ? d.labelNe : "",
+        startTime: String(d.startTime),
+        endTime: String(d.endTime),
+        enabled: d.enabled !== false,
+      }));
+  }
+  return [];
 }
 
 /**
@@ -93,6 +143,20 @@ export async function getPublicProgrammeData(): Promise<PublicProgrammeData> {
     const enJson = programme.settings?.contentEnJson;
     const neJson = programme.settings?.contentNeJson;
 
+    const startDateEn = readStringField(enJson, "startDateText", "");
+    const endDateEn = readStringField(enJson, "endDateText", "");
+    const startDateNe = readStringField(neJson, "startDateText", "");
+    const endDateNe = readStringField(neJson, "endDateText", "");
+
+    const computedDatesEn =
+      startDateEn && endDateEn
+        ? `${startDateEn} to ${endDateEn}`
+        : readStringField(enJson, "datesText", FALLBACK_DATA.datesEn);
+    const computedDatesNe =
+      startDateNe && endDateNe
+        ? `${startDateNe} देखि ${endDateNe} सम्म`
+        : readStringField(neJson, "datesText", FALLBACK_DATA.datesNe);
+
     return {
       nameEn: programme.nameEn,
       nameNe: programme.nameNe,
@@ -111,8 +175,13 @@ export async function getPublicProgrammeData(): Promise<PublicProgrammeData> {
         programme.settings?.contactEmail ?? FALLBACK_DATA.contactEmail,
       contactPhone:
         programme.settings?.contactPhone ?? FALLBACK_DATA.contactPhone,
-      datesEn: readStringField(enJson, "datesText", FALLBACK_DATA.datesEn),
-      datesNe: readStringField(neJson, "datesText", FALLBACK_DATA.datesNe),
+      datesEn: computedDatesEn,
+      datesNe: computedDatesNe,
+      startDateEn,
+      endDateEn,
+      startDateNe,
+      endDateNe,
+      trainingSchedule: readScheduleField(enJson),
       venueEn: readStringField(enJson, "venueText", FALLBACK_DATA.venueEn),
       venueNe: readStringField(neJson, "venueText", FALLBACK_DATA.venueNe),
       feeEn: readStringField(enJson, "feeText", FALLBACK_DATA.feeEn),

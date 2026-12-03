@@ -538,8 +538,25 @@ export function LandingContent({
                 <p className="mt-2 text-sm font-semibold text-navy-950">
                   {datesText}
                 </p>
+                {programme.trainingSchedule.some((d) => d.enabled) && (
+                  <ul className="mt-2 space-y-1 text-xs text-slate-700">
+                    {programme.trainingSchedule
+                      .filter((d) => d.enabled)
+                      .map((d) => {
+                        const label = isNe
+                          ? d.labelNe || d.labelEn || d.date
+                          : d.labelEn || d.labelNe || d.date;
+                        return (
+                          <li key={`${d.date}-${d.startTime}`}>
+                            <span className="font-semibold">{label}:</span>{" "}
+                            {d.startTime} – {d.endTime}
+                          </li>
+                        );
+                      })}
+                  </ul>
+                )}
                 {(programme.registrationStart || programme.registrationEnd) && (
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-2 text-xs text-slate-600">
                     {isNe ? "दर्ता अवधि:" : "Registration:"}{" "}
                     {programme.registrationStart ?? "—"} →{" "}
                     {programme.registrationEnd ?? "—"}

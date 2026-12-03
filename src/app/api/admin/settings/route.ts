@@ -51,6 +51,13 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
 
+  const enPayload: Record<string, unknown> = {
+    ...parsed.data.contentEnJson,
+  };
+  if (parsed.data.trainingSchedule !== undefined) {
+    enPayload.trainingSchedule = parsed.data.trainingSchedule;
+  }
+
   const updated = await prisma.$transaction(async (tx) => {
     const settings = await tx.programmeSettings.update({
       where: { id: programme.settings!.id },
@@ -72,7 +79,7 @@ export async function PATCH(req: NextRequest) {
           : {}),
         contactEmail: parsed.data.contactEmail,
         contactPhone: parsed.data.contactPhone,
-        contentEnJson: parsed.data.contentEnJson as Prisma.InputJsonValue,
+        contentEnJson: enPayload as Prisma.InputJsonValue,
         contentNeJson: parsed.data.contentNeJson as Prisma.InputJsonValue,
       },
     });

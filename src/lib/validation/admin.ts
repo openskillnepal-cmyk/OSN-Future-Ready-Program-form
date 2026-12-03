@@ -43,12 +43,22 @@ export const adminCohortUpdateSchema = z.object({
   announcementNe: z.string().trim().max(2000).optional(),
 });
 
+export const trainingScheduleDaySchema = z.object({
+  date: z.string().trim().min(1).max(40),
+  labelEn: z.string().trim().max(80).optional().default(""),
+  labelNe: z.string().trim().max(80).optional().default(""),
+  startTime: z.string().trim().min(1).max(20),
+  endTime: z.string().trim().min(1).max(20),
+  enabled: z.boolean().default(true),
+});
+
 export const adminSettingsUpdateSchema = z.object({
   registrationOpen: z.boolean(),
   registrationStart: z.string().trim().nullable().optional(),
   registrationEnd: z.string().trim().nullable().optional(),
   contactEmail: z.string().trim().email(),
   contactPhone: z.string().trim().min(3).max(80),
-  contentEnJson: z.record(z.string(), z.string()),
-  contentNeJson: z.record(z.string(), z.string()),
+  contentEnJson: z.record(z.string(), z.unknown()),
+  contentNeJson: z.record(z.string(), z.unknown()),
+  trainingSchedule: z.array(trainingScheduleDaySchema).max(60).optional(),
 });
