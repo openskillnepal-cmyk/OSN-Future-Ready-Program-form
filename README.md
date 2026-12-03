@@ -1,4 +1,4 @@
-﻿# OSN Future Ready Programme 2026 â€” Application & Promotional Portal
+﻿# OSN Future Ready Programme 2026  Application & Promotional Portal
 
 **Project Owner:** Open Skill Nepal Pvt. Ltd.  
 **Municipal Partner:** Urlabari Municipality, Morang, Nepal (Wards 1â€“9)  
