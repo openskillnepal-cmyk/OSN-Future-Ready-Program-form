@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertCircle, CheckCircle2, ShieldAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { PublicProgrammeData } from "@/lib/programme/publicData";
+import { withBasePath } from "@/lib/config/paths";
 import {
   applicationSubmissionSchema,
   calculateAgeYears,
@@ -180,7 +181,7 @@ export function ApplicationForm({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/applications", {
+      const res = await fetch(withBasePath("/api/applications"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

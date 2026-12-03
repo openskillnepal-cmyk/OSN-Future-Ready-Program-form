@@ -17,6 +17,7 @@ import {
 import type { AdminSessionUser } from "@/lib/auth/session";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { withBasePath } from "@/lib/config/paths";
 
 interface EmailAccountOption {
   id: string;
@@ -118,7 +119,7 @@ export function AdminInbox({ admin }: { admin: AdminSessionUser }) {
     if (fromDate) params.set("fromDate", fromDate);
     if (toDate) params.set("toDate", toDate);
 
-    const res = await fetch(`/api/admin/inbox?${params.toString()}`);
+    const res = await fetch(withBasePath(`/api/admin/inbox?${params.toString()}`));
     const data = await res.json();
     if (!res.ok) {
       setErrorMsg(data.message || "Unable to load inbox.");
@@ -170,7 +171,7 @@ export function AdminInbox({ admin }: { admin: AdminSessionUser }) {
     if (fromDate) params.set("fromDate", fromDate);
     if (toDate) params.set("toDate", toDate);
 
-    fetch(`/api/admin/inbox?${params.toString()}`)
+    fetch(withBasePath(`/api/admin/inbox?${params.toString()}`))
       .then(async (res) => {
         const data = await res.json();
         if (!active) return;
@@ -213,7 +214,7 @@ export function AdminInbox({ admin }: { admin: AdminSessionUser }) {
 
   const openThread = async (threadId: string) => {
     setFeedbackMsg(null);
-    const res = await fetch(`/api/admin/inbox/${threadId}`);
+    const res = await fetch(withBasePath(`/api/admin/inbox/${threadId}`));
     const data = await res.json();
     if (res.ok && data.thread) {
       setSelectedThread(data.thread);
@@ -233,7 +234,7 @@ export function AdminInbox({ admin }: { admin: AdminSessionUser }) {
     threadId: string,
     patch: { isRead?: boolean; isArchived?: boolean }
   ) => {
-    const res = await fetch(`/api/admin/inbox/${threadId}`, {
+    const res = await fetch(withBasePath(`/api/admin/inbox/${threadId}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
@@ -247,7 +248,7 @@ export function AdminInbox({ admin }: { admin: AdminSessionUser }) {
   };
 
   const handleDownloadAttachment = async (attachmentId: string) => {
-    const res = await fetch(`/api/admin/inbox/attachments/${attachmentId}`);
+    const res = await fetch(withBasePath(`/api/admin/inbox/attachments/${attachmentId}`));
     const data = await res.json();
     if (res.ok && data.url) {
       window.open(data.url, "_blank", "noopener,noreferrer");
@@ -262,7 +263,7 @@ export function AdminInbox({ admin }: { admin: AdminSessionUser }) {
     setSendingReply(true);
     setFeedbackMsg(null);
     try {
-      const res = await fetch(`/api/admin/inbox/${selectedThread.id}/reply`, {
+      const res = await fetch(withBasePath(`/api/admin/inbox/${selectedThread.id}/reply`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

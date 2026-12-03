@@ -1,11 +1,12 @@
-﻿import { config as loadEnv } from "dotenv";
+import { config as loadEnv } from "dotenv";
 import { spawn, type ChildProcess } from "child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getPrisma } from "@/lib/db/prisma";
 
 loadEnv({ path: ".env.test.local", override: true });
 
-const BASE_URL = "http://127.0.0.1:3105";
+const BASE_ORIGIN = "http://127.0.0.1:3105";
+const BASE_URL = "http://127.0.0.1:3105/osn-training-urlabari";
 
 async function waitForServer(url: string, timeoutMs = 25_000): Promise<void> {
   const start = Date.now();
@@ -331,7 +332,7 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Origin: BASE_URL,
+          Origin: BASE_ORIGIN,
           Cookie: coordCookie,
         },
         body: JSON.stringify({
@@ -357,7 +358,7 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Origin: BASE_URL,
+          Origin: BASE_ORIGIN,
           Cookie: superCookie,
         },
         body: JSON.stringify({
@@ -376,7 +377,7 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Origin: BASE_URL,
+          Origin: BASE_ORIGIN,
           Cookie: superCookie,
         },
         body: JSON.stringify({
@@ -584,7 +585,7 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Origin: BASE_URL,
+          Origin: BASE_ORIGIN,
           Cookie: coordCookie,
         },
         body: JSON.stringify({
@@ -599,7 +600,7 @@ describe("End-to-End Portal, Auth, RBAC, Communication & Audit Tests", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Origin: BASE_URL,
+          Origin: BASE_ORIGIN,
           Cookie: coordCookie,
         },
         body: JSON.stringify({

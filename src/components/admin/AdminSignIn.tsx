@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { withBasePath } from "@/lib/config/paths";
 
 export function AdminSignIn({
   cognitoConfigured,
@@ -20,7 +21,7 @@ export function AdminSignIn({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/dev-login", {
+      const res = await fetch(withBasePath("/api/auth/dev-login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
@@ -65,7 +66,7 @@ export function AdminSignIn({
 
         {cognitoConfigured ? (
           <a
-            href="/api/auth/login"
+            href={withBasePath("/api/auth/login")}
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-900 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy-800"
           >
             <ShieldCheck className="h-4 w-4" />

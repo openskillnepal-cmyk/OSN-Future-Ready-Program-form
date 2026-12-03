@@ -41,15 +41,15 @@ export function renderNotificationTemplate(
     case "APPLICATION_SUBMITTED":
       return {
         subject: `Application Received (${vars.referenceNumber ?? "OSN 2026"}) — OSN Future Ready Programme 2026`,
-        textBody: `Dear ${vars.applicantName || "Applicant"},\n\nYour application for OSN Future Ready Programme 2026 (Urlabari Municipality) has been received.\nReference Number: ${vars.referenceNumber ?? ""}\n\nYou can check your application status anytime at https://openskillnepal.com/application-status using your Reference Number and Registered Mobile Number.\n\nOpen Skill Nepal Pvt. Ltd.`,
-        htmlBody: `<p>Dear ${name},</p><p>Your application for <strong>OSN Future Ready Programme 2026</strong> (Urlabari Municipality) has been received.</p><p><strong>Reference Number:</strong> <code>${ref}</code></p><p>Track your status anytime at <a href="https://openskillnepal.com/application-status">openskillnepal.com/application-status</a>.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
+        textBody: `Dear ${vars.applicantName || "Applicant"},\n\nYour application for OSN Future Ready Programme 2026 (Urlabari Municipality) has been received.\nReference Number: ${vars.referenceNumber ?? ""}\n\nYou can check your application status anytime at https://openskillnepal.com/osn-training-urlabari/application-status using your Reference Number and Registered Mobile Number.\n\nOpen Skill Nepal Pvt. Ltd.`,
+        htmlBody: `<p>Dear ${name},</p><p>Your application for <strong>OSN Future Ready Programme 2026</strong> (Urlabari Municipality) has been received.</p><p><strong>Reference Number:</strong> <code>${ref}</code></p><p>Track your status anytime at <a href="https://openskillnepal.com/osn-training-urlabari/application-status">openskillnepal.com/osn-training-urlabari/application-status</a>.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
       };
 
     case "STATUS_UPDATED":
       return {
         subject: `Application Status Update (${vars.referenceNumber ?? ""}) — OSN Future Ready Programme 2026`,
-        textBody: `Dear ${vars.applicantName || "Applicant"},\n\nYour application (${vars.referenceNumber ?? ""}) status has been updated to: ${vars.statusLabel ?? "Updated"}.\n\nVisit https://openskillnepal.com/application-status for details.\n\nOpen Skill Nepal Pvt. Ltd.`,
-        htmlBody: `<p>Dear ${name},</p><p>Your application (<code>${ref}</code>) status has been updated to: <strong>${escapeHtml(vars.statusLabel || "Updated")}</strong>.</p><p>Visit <a href="https://openskillnepal.com/application-status">openskillnepal.com/application-status</a> for details.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
+        textBody: `Dear ${vars.applicantName || "Applicant"},\n\nYour application (${vars.referenceNumber ?? ""}) status has been updated to: ${vars.statusLabel ?? "Updated"}.\n\nVisit https://openskillnepal.com/osn-training-urlabari/application-status for details.\n\nOpen Skill Nepal Pvt. Ltd.`,
+        htmlBody: `<p>Dear ${name},</p><p>Your application (<code>${ref}</code>) status has been updated to: <strong>${escapeHtml(vars.statusLabel || "Updated")}</strong>.</p><p>Visit <a href="https://openskillnepal.com/osn-training-urlabari/application-status">openskillnepal.com/osn-training-urlabari/application-status</a> for details.</p><p>Open Skill Nepal Pvt. Ltd.</p>`,
       };
 
     case "SELECTED_PHYSICAL":
@@ -76,8 +76,8 @@ export function renderNotificationTemplate(
     case "ADMIN_NEW_APPLICATION_ALERT":
       return {
         subject: `New Application Submitted (${vars.referenceNumber ?? ""}) — OSN Future Ready 2026`,
-        textBody: `A new application has been submitted.\n\nApplicant: ${vars.applicantName || "Applicant"}\nReference: ${vars.referenceNumber ?? ""}\nWard: ${vars.wardName || "N/A"}\n\nReview in the Admin Portal: https://openskillnepal.com/admin`,
-        htmlBody: `<p>A new application has been submitted to <strong>OSN Future Ready Programme 2026</strong>.</p><ul><li><strong>Applicant:</strong> ${name}</li><li><strong>Reference:</strong> <code>${ref}</code></li><li><strong>Ward:</strong> ${escapeHtml(vars.wardName || "N/A")}</li></ul><p><a href="https://openskillnepal.com/admin">Open Admin Portal</a></p>`,
+        textBody: `A new application has been submitted.\n\nApplicant: ${vars.applicantName || "Applicant"}\nReference: ${vars.referenceNumber ?? ""}\nWard: ${vars.wardName || "N/A"}\n\nReview in the Admin Portal: https://openskillnepal.com/osn-training-urlabari/admin`,
+        htmlBody: `<p>A new application has been submitted to <strong>OSN Future Ready Programme 2026</strong>.</p><ul><li><strong>Applicant:</strong> ${name}</li><li><strong>Reference:</strong> <code>${ref}</code></li><li><strong>Ward:</strong> ${escapeHtml(vars.wardName || "N/A")}</li></ul><p><a href="https://openskillnepal.com/osn-training-urlabari/admin">Open Admin Portal</a></p>`,
       };
   }
 }

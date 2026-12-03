@@ -17,6 +17,7 @@ import {
 import type { AdminSessionUser } from "@/lib/auth/session";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { withBasePath } from "@/lib/config/paths";
 
 type TabKey = "overview" | "applications" | "cohorts" | "settings" | "audit";
 
@@ -138,7 +139,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
   });
 
   const loadOverview = useCallback(async () => {
-    const res = await fetch("/api/admin/overview");
+    const res = await fetch(withBasePath("/api/admin/overview"));
     if (res.ok) setOverview(await res.json());
   }, []);
 
@@ -147,7 +148,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
     if (search) params.set("q", search);
     if (wardFilter) params.set("ward", wardFilter);
     if (statusFilter) params.set("status", statusFilter);
-    const res = await fetch(`/api/admin/applications?${params.toString()}`);
+    const res = await fetch(withBasePath(`/api/admin/applications?${params.toString()}`));
     if (res.ok) {
       const data = await res.json();
       setApps(data.items ?? []);
@@ -156,7 +157,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/overview")
+    fetch(withBasePath("/api/admin/overview"))
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data) setOverview(data);
@@ -173,19 +174,19 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
       if (search) params.set("q", search);
       if (wardFilter) params.set("ward", wardFilter);
       if (statusFilter) params.set("status", statusFilter);
-      fetch(`/api/admin/applications?${params.toString()}`)
+      fetch(withBasePath(`/api/admin/applications?${params.toString()}`))
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (active && data) setApps(data.items ?? []);
         });
     } else if (tab === "cohorts") {
-      fetch("/api/admin/cohorts")
+      fetch(withBasePath("/api/admin/cohorts"))
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (active && data) setCohorts(data.cohorts ?? []);
         });
     } else if (tab === "settings") {
-      fetch("/api/admin/settings")
+      fetch(withBasePath("/api/admin/settings"))
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (active && data) {
@@ -230,7 +231,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
           }
         });
     } else if (tab === "audit") {
-      fetch("/api/admin/audit")
+      fetch(withBasePath("/api/admin/audit"))
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (active && data) setAuditLogs(data.logs ?? []);
@@ -243,7 +244,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
 
   const openApplicationDetail = async (id: string) => {
     setFeedbackMsg(null);
-    const res = await fetch(`/api/admin/applications/${id}`);
+    const res = await fetch(withBasePath(`/api/admin/applications/${id}`));
     if (res.ok) {
       const detail = (await res.json()) as ApplicationDetail;
       setSelectedApp(detail);
@@ -260,7 +261,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
 
   const handleSaveStatus = async () => {
     if (!selectedApp) return;
-    const res = await fetch(`/api/admin/applications/${selectedApp.id}`, {
+    const res = await fetch(withBasePath(`/api/admin/applications/${selectedApp.id}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: statusDraft, internalNotes: notesDraft }),
@@ -279,7 +280,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
   const handleSaveEvaluation = async () => {
     if (!selectedApp) return;
     const res = await fetch(
-      `/api/admin/applications/${selectedApp.id}/evaluate`,
+      withBasePath(`/api/admin/applications/${selectedApp.id}/evaluate`),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -310,7 +311,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
     if (!confirmed) return;
 
     const res = await fetch(
-      `/api/admin/applications/${selectedApp.id}/select`,
+      withBasePath(`/api/admin/applications/${selectedApp.id}/select`),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -376,7 +377,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
         ? `${settingsForm.startDateNe} देखि ${settingsForm.endDateNe} सम्म`
         : settingsForm.datesNe;
 
-    const res = await fetch("/api/admin/settings", {
+    const res = await fetch(withBasePath("/api/admin/settings"), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -410,7 +411,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
     window.location.reload();
   };
 
@@ -619,7 +620,7 @@ export function AdminDashboard({ admin }: { admin: AdminSessionUser }) {
               ))}
             </select>
             <a
-              href="/api/admin/export"
+              href={withBasePath("/api/admin/export")}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-slate-50"
             >
               <Download className="h-4 w-4" />

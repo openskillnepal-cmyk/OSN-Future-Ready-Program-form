@@ -23,10 +23,10 @@ export async function GET(req: NextRequest) {
   const expectedState = cookieStore.get(OAUTH_STATE_COOKIE)?.value;
   const verifier = cookieStore.get(OAUTH_VERIFIER_COOKIE)?.value;
 
+  const appBase = cfg.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+
   if (!code || !state || !expectedState || state !== expectedState || !verifier) {
-    return NextResponse.redirect(
-      new URL("/admin?authError=invalid_state", cfg.NEXT_PUBLIC_APP_URL)
-    );
+    return NextResponse.redirect(`${appBase}/admin?authError=invalid_state`);
   }
 
   try {
@@ -51,9 +51,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (!admin || !admin.isActive) {
-      return NextResponse.redirect(
-        new URL("/admin?authError=not_authorized", cfg.NEXT_PUBLIC_APP_URL)
-      );
+      return NextResponse.redirect(`${appBase}/admin?authError=not_authorized`);
     }
 
     await prisma.administrator.update({
@@ -69,17 +67,13 @@ export async function GET(req: NextRequest) {
     });
 
     const sessionToken = await createAdminSessionToken(admin.id, admin.email);
-    const res = NextResponse.redirect(
-      new URL("/admin", cfg.NEXT_PUBLIC_APP_URL)
-    );
+    const res = NextResponse.redirect(`${appBase}/admin`);
     attachAdminSessionCookie(res, sessionToken);
     res.cookies.delete(OAUTH_STATE_COOKIE);
     res.cookies.delete(OAUTH_VERIFIER_COOKIE);
     return res;
   } catch (err) {
     console.error("Cognito callback error:", err);
-    return NextResponse.redirect(
-      new URL("/admin?authError=callback_failed", cfg.NEXT_PUBLIC_APP_URL)
-    );
+    return NextResponse.redirect(`${appBase}/admin?authError=callback_failed`);
   }
 }

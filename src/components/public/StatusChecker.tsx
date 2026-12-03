@@ -5,6 +5,7 @@ import { AlertCircle, Clock, Search } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { withBasePath } from "@/lib/config/paths";
 
 interface StatusResult {
   referenceNumber: string;
@@ -48,7 +49,7 @@ export function StatusChecker() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/applications/status", {
+      const res = await fetch(withBasePath("/api/applications/status"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
